@@ -4,7 +4,7 @@
 
 [![macOS checks](https://github.com/butter-computer/locky/actions/workflows/macos.yml/badge.svg)](https://github.com/butter-computer/locky/actions/workflows/macos.yml)
 
-Locky puts interactive widgets on the lock screen of a signed-in Mac. Pick from 34 widgets in the menu bar, drag them into place over your wallpaper, and try their click actions without locking your Mac.
+Locky puts interactive widgets on the lock screen of a signed-in Mac. Pick from 34 built-in widgets in the menu bar, drag them into place over your wallpaper, and try their click actions without locking your Mac.
 
 ![Locky layout editor showing five widgets beside the theme and accent controls](docs/images/layout.png)
 
@@ -24,6 +24,12 @@ cd locky
 The installer builds and ad hoc signs Locky for your Mac, runs the tests, installs `~/Applications/Locky.app` and registers a per-user login agent. Run it as your usual user. Tests may briefly show the editor and preview widgets. They leave the Mac unlocked.
 
 Upgrading from **LockWidgets** automatically imports your layout and preferences on first launch. The installer archives the previous app and agent under `.build/legacy.*` after Locky starts. The old preferences remain available.
+
+## Create widgets with an agent
+
+Click **Agent** beside **Edit Layout** to copy a prompt. Paste it into a coding agent on your Mac and describe a widget, for example “Show the time in Paris with a gold clock and the date on click.” The agent can use the installed app to validate and install a JSON file. Pin it from **View All → Custom**.
+
+Read the [custom widget guide](docs/custom-widgets.md) or open **… → Custom Widget Guide** from the menu bar. Try the [reading goal](Examples/reading-goal.json), [Paris clock](Examples/paris-clock.json) and [countdown](Examples/launch-day.json) examples. Widgets use native Locky controls and never run code. Text and progress are snapshots. Clocks and countdowns update automatically.
 
 ## First layout
 

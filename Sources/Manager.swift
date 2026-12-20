@@ -42,6 +42,7 @@ private struct PinnedRow: View {
     @State private var hovered = false
 
     private var subtitle: String {
+        if !tile.kind.available { return "Widget file unavailable" }
         if !tile.shown { return "Hidden" }
         if reading.value == "…" { return "Updating…" }
         if reading.caption == tile.kind.title { return reading.value }
@@ -72,10 +73,19 @@ struct Catalog: View {
     @ObservedObject var settings: WidgetSettings
     @State private var search = ""
     @State private var category: SectionKind?
+
+    init(settings: WidgetSettings, initialCategory: SectionKind? = nil) {
+        self.settings = settings
+        _category = State(initialValue: initialCategory)
+    }
+
     var body: some View {
         let full = settings.design.tiles.count >= 10
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        let results = WidgetKind.allCases.filter { kind in
+        let library = WidgetLibrary.current
+        let custom = library.widgets.keys.sorted().map(WidgetKind.custom)
+        let kinds = WidgetKind.allCases + custom
+        let results = kinds.filter { kind in
             (category == nil || kind.section == category)
                 && (query.isEmpty
                     || "\(kind.title) \(kind.section.rawValue) \(kind.info)".localizedCaseInsensitiveContains(
@@ -83,7 +93,7 @@ struct Catalog: View {
         }
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                TextField("Search \(WidgetKind.allCases.count) widgets", text: $search).textFieldStyle(
+                TextField("Search \(kinds.count) widgets", text: $search).textFieldStyle(
                     .roundedBorder)
                 Picker("Category", selection: $category) {
                     Text("All").tag(nil as SectionKind?)
@@ -118,7 +128,14 @@ struct Catalog: View {
             .overlay {
                 if results.isEmpty {
                     VStack(spacing: 10) {
-                        Text("No matching widgets").font(.headline)
+                        if category == .custom && custom.isEmpty {
+                            Text("No custom widgets yet").font(.headline)
+                            Text("Copy the Agent prompt from Locky’s menu to create one.")
+                                .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                                .padding(.horizontal)
+                        } else {
+                            Text("No matching widgets").font(.headline)
+                        }
                         Button("Clear filters") {
                             search = ""
                             category = nil
@@ -127,12 +144,17 @@ struct Catalog: View {
                 }
             }
             .background(.primary.opacity(0.045)).clipShape(RoundedRectangle(cornerRadius: 12))
-            Text(
-                full
-                    ? "All 10 slots are full. Unpin a widget to add another."
-                    : "Anyone can see the widgets you show on your lock screen."
-            )
-            .font(.subheadline).foregroundStyle(.secondary).frame(height: 30, alignment: .topLeading)
+            if let problem = library.errors.first, category == .custom {
+                Label(problem, systemImage: "exclamationmark.triangle")
+                    .lineLimit(2).font(.subheadline).foregroundStyle(.orange).frame(height: 30).help(problem)
+            } else {
+                Text(
+                    full
+                        ? "All 10 slots are full. Unpin a widget to add another."
+                        : "Anyone can see the widgets you show on your lock screen."
+                )
+                .font(.subheadline).foregroundStyle(.secondary).frame(height: 30, alignment: .topLeading)
+            }
         }
     }
 }
@@ -143,6 +165,7 @@ struct Manager: View {
     let preview: () -> Void
     let edit: () -> Void
     let quit: () -> Void
+    var pasteboard: NSPasteboard = .general
 
     private func switchList() {
         settings.catalog.toggle()
@@ -165,12 +188,22 @@ struct Manager: View {
                         .disabled(d.shown.isEmpty || settings.unavailable).keyboardShortcut("p")
                     Button("Refresh Data") { feed.refresh(d, force: true) }
                     Divider()
+                    Button("Custom Widget Guide") {
+                        if let guide = WidgetCommand.guide { NSWorkspace.shared.open(guide) }
+                    }.disabled(WidgetCommand.guide == nil)
+                    Button("Open Widgets Folder") {
+                        do {
+                            try WidgetLibrary.user.ensureFolder()
+                            NSWorkspace.shared.open(WidgetLibrary.user.folder)
+                        } catch { NSAlert(error: error).runModal() }
+                    }
+                    Divider()
                     Button("Quit Locky", action: quit).keyboardShortcut("q")
                 } label: {
                     Image(systemName: "ellipsis.circle").font(.system(size: 17))
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .accessibilityLabel("More options").help("Preview, refresh or quit")
+                .accessibilityLabel("More options").help("Preview, refresh, widget guide and more")
             }
             if settings.catalog {
                 Catalog(settings: settings).frame(height: min(476, maxHeight))
@@ -207,14 +240,17 @@ struct Manager: View {
             if settings.unavailable {
                 Text("Lock screen unavailable on this macOS version.").font(.callout).foregroundStyle(.secondary)
             }
-            Button {
-                settings.selected = nil
-                edit()
-            } label: {
-                Label("Edit Layout", systemImage: "rectangle.3.group")
-                    .fontWeight(.medium).frame(maxWidth: .infinity).frame(height: 24)
+            HStack(spacing: 10) {
+                Button {
+                    settings.selected = nil
+                    edit()
+                } label: {
+                    Label("Edit Layout", systemImage: "rectangle.3.group")
+                        .fontWeight(.medium).frame(maxWidth: .infinity).frame(height: 24)
+                }
+                .buttonStyle(.borderedProminent).keyboardShortcut("e")
+                AgentButton(board: pasteboard)
             }
-            .buttonStyle(.borderedProminent).keyboardShortcut("e")
         }
         .padding(16).frame(width: 348).fixedSize(horizontal: false, vertical: true)
     }

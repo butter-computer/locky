@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     lazy var space = LockSpace()
     var statusItem: NSStatusItem!
     let popover = NSPopover()
+    lazy var promptBoard = testing ? NSPasteboard.withUniqueName() : .general
     var previewEnd: Timer?
     var locked = false
     var powerSource: CFRunLoopSource?
@@ -40,10 +41,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if !testing, let previous = UserDefaults.standard.persistentDomain(forName: "local.nihal.LockWidgets") {
             WidgetSettings.migrate(previous, to: .standard)
         }
+        if !testing {
+            WidgetLibrary.user.reload()
+            DistributedNotificationCenter.default().addObserver(
+                self, selector: #selector(reloadWidgets), name: WidgetLibrary.changed, object: nil,
+                suspensionBehavior: .coalesce)
+        }
         feed.start()
         feed.refresh(settings.design)
         refreshTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             guard let self else { return }
+            self.reloadWidgets()
             self.feed.refresh(self.settings.design)
             self.checkWallpaper()
         }
@@ -55,7 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
         let manager = Manager(
             settings: settings, feed: feed, preview: { [weak self] in self?.togglePreview() },
-            edit: { [weak self] in self?.openEditor() }, quit: { NSApp.terminate(nil) })
+            edit: { [weak self] in self?.openEditor() }, quit: { NSApp.terminate(nil) }, pasteboard: promptBoard)
         popover.contentViewController = NSHostingController(rootView: manager)
         popover.contentSize = popover.contentViewController!.view.fittingSize
         popover.delegate = self
@@ -125,6 +133,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         return false
     }
 
+    @objc func reloadWidgets() {
+        guard !testing, WidgetLibrary.user.reload() else { return }
+        settings.objectWillChange.send()
+        settings.onChange?()
+        settings.onMenuResize?()
+    }
+
     @objc func toggleManager() {
         guard let button = statusItem.button, !locked else { return }
         if popover.isShown {
@@ -132,6 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             return
         }
         if settings.previewing { endPreview() }
+        reloadWidgets()
         settings.catalog = false
         feed.refresh(settings.design)
         sizeMenu()
@@ -147,6 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func openEditor() {
         guard !locked, let screen = NSScreen.screens.first else { return }
+        reloadWidgets()
         endPreview()
         popover.close()
         NSApp.activate(ignoringOtherApps: true)
@@ -189,6 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     @objc func didLock() {
+        reloadWidgets()
         popover.close()
         if !locked {
             dismissPanels()
@@ -297,6 +315,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         exit(0)
     }
 #endif
+
+if CommandLine.arguments.dropFirst().first == "widgets" {
+    WidgetCommand.run(Array(CommandLine.arguments.dropFirst(2)))
+}
 
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)

@@ -194,6 +194,13 @@ struct TileInspector: View {
                 }.labelsHidden()
             }
             switch tile.kind {
+            case .custom(let id):
+                Text(
+                    tile.kind.available
+                        ? "Custom widget · " + id
+                        : "Restore " + id + ".json in the widgets folder to show this pin again."
+                )
+                .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
             case .clock: cityPicker(\.zone)
             case .weather:
                 cityPicker(\.city)
