@@ -25,7 +25,7 @@ struct Battery {
                 let full = details[kIOPSMaxCapacityKey] as? Int, full > 0
             else { continue }
             return Battery(
-                percent: min(100, max(0, (100 * charge + full / 2) / full)),
+                percent: Int(min(100, max(0, 100 * Double(charge) / Double(full))).rounded()),
                 charging: details[kIOPSIsChargingKey] as? Bool ?? false,
                 pluggedIn: details[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue)
         }

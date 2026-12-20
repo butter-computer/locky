@@ -35,7 +35,9 @@ struct Wallpaper {
 
 enum Providers {
     // Only fixed command paths and arguments. Never read tokens or shell configuration.
-    static func run(_ paths: [String], _ args: [String]) -> Data? {
+    static func run(_ paths: [String], _ args: [String], timeout: TimeInterval = 12, limit: Int = 2_097_152)
+        -> Data?
+    {
         guard let path = paths.first(where: FileManager.default.isExecutableFile(atPath:)) else { return nil }
         let task = Process()
         let pipe = Pipe()
@@ -50,12 +52,32 @@ enum Providers {
         env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
         task.environment = env
         do { try task.run() } catch { return nil }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 12) {
-            if task.isRunning { task.terminate() }
+        // A child can leave stdout open after its parent exits. A blocking read
+        // to EOF would keep this provider pending indefinitely.
+        let reader = pipe.fileHandleForReading
+        let fd = reader.fileDescriptor
+        defer {
+            try? reader.close()
+            if task.isRunning { kill(task.processIdentifier, SIGKILL) }
         }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        task.waitUntilExit()
-        return task.terminationStatus == 0 ? data : nil
+        guard fcntl(fd, F_SETFL, O_NONBLOCK) != -1 else { return nil }
+        let end = ProcessInfo.processInfo.systemUptime + timeout
+        var bytes = [UInt8](repeating: 0, count: 16384)
+        var data = Data()
+        while ProcessInfo.processInfo.systemUptime < end {
+            let count = Darwin.read(fd, &bytes, bytes.count)
+            if count > 0 {
+                guard data.count + count <= limit else { return nil }
+                data.append(contentsOf: bytes.prefix(count))
+            } else if count == 0 && !task.isRunning {
+                return task.terminationStatus == 0 ? data : nil
+            } else if count < 0 && errno != EAGAIN && errno != EINTR {
+                return nil
+            } else {
+                Thread.sleep(forTimeInterval: 0.02)
+            }
+        }
+        return nil
     }
 
     static func json(_ data: Data?) -> [String: Any] {
@@ -82,7 +104,9 @@ enum Providers {
                 let count = calendar["totalContributions"] as? Int, let weeks = calendar["weeks"] as? [Dict]
             {
                 let dots = weeks.suffix(9).flatMap { week in
-                    (week["contributionDays"] as? [Dict] ?? []).map { $0["contributionCount"] as? Int ?? 0 }
+                    (week["contributionDays"] as? [Dict] ?? []).prefix(7).map {
+                        min(1_000_000, max(0, $0["contributionCount"] as? Int ?? 0))
+                    }
                 }
                 values[.contributions] = Reading(count.formatted(), "Contributions", dots: dots)
             }
@@ -115,12 +139,25 @@ enum Providers {
     }
 
     static func fetch(_ url: String) async -> [String: Any] {
-        guard let url = URL(string: url),
-            let (data, response) = try? await URLSession.shared.data(
-                for: URLRequest(url: url, timeoutInterval: 10)),
-            (response as? HTTPURLResponse)?.statusCode == 200
-        else { return [:] }
-        return json(data)
+        guard let url = URL(string: url) else { return [:] }
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForResource = 20
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        do {
+            let (bytes, response) = try await session.bytes(for: request)
+            let limit = 1_048_576
+            guard (response as? HTTPURLResponse)?.statusCode == 200,
+                response.expectedContentLength <= limit
+            else { return [:] }
+            var data = Data()
+            for try await byte in bytes {
+                guard data.count < limit, !Task.isCancelled else { return [:] }
+                data.append(byte)
+            }
+            return json(data)
+        } catch { return [:] }
     }
 
     static func weather(_ city: City) async -> Reading {
@@ -132,8 +169,12 @@ enum Providers {
             try? await Task.sleep(for: .seconds(1))
             payload = await fetch(address)
         }
+        return weatherReading(payload, city: city)
+    }
+
+    static func weatherReading(_ payload: [String: Any], city: City) -> Reading {
         guard let current = payload["current"] as? [String: Any], let temp = current["temperature_2m"] as? Double,
-            let code = current["weather_code"] as? Int
+            (-100...100).contains(temp), let code = current["weather_code"] as? Int, (0...99).contains(code)
         else { return Reading("Offline", city.rawValue) }
         let night = current["is_day"] as? Int == 0
         let icon: String
@@ -224,7 +265,7 @@ enum Providers {
             }
         }
         if status == KERN_SUCCESS {
-            let bytes = Double(vm.active_count + vm.wire_count) * Double(vm_kernel_page_size)
+            let bytes = (Double(vm.active_count) + Double(vm.wire_count)) * Double(vm_kernel_page_size)
             let ratio = min(1, bytes / Double(ProcessInfo.processInfo.physicalMemory))
             values[.memory] = Reading("\(Int(ratio*100))%", "Active + wired", ratio)
         }
@@ -232,11 +273,33 @@ enum Providers {
     }
 }
 
+// Tokens let a hidden widget discard data even if it was re-enabled while
+// a previous batch was running. Other widgets in that batch can still finish.
+struct PendingRequests {
+    private var tokens: [WidgetKind: UUID] = [:]
+
+    func contains(_ kind: WidgetKind) -> Bool { tokens[kind] != nil }
+
+    mutating func begin(_ kinds: Set<WidgetKind>) -> UUID {
+        let id = UUID()
+        for kind in kinds { tokens[kind] = id }
+        return id
+    }
+
+    mutating func invalidate(_ kind: WidgetKind) { tokens[kind] = nil }
+
+    mutating func finish(_ id: UUID, results: [WidgetKind: Reading]) -> [WidgetKind: Reading] {
+        let accepted = results.filter { tokens[$0.key] == id }
+        tokens = tokens.filter { $0.value != id }
+        return accepted
+    }
+}
+
 final class Feed: NSObject, ObservableObject {
     @Published var values: [WidgetKind: Reading] = [:]
     @Published var wallpaper = Wallpaper()
     private var modified = [WidgetKind: Date]()
-    private var pending = Set<WidgetKind>()
+    private var pending = PendingRequests()
     private let network = NWPathMonitor()
     private var enabled = Set<WidgetKind>()
     private var city: City?
@@ -316,13 +379,19 @@ final class Feed: NSObject, ObservableObject {
     }
 
     func refresh(_ design: Design, force: Bool = false) {
-        enabled = Set(design.shown.map(\.kind))
+        let active = Set(design.shown.map(\.kind))
+        var invalid = enabled.subtracting(active)
+        enabled = active
         if city != design.city {
             city = design.city
-            values[.weather] = nil
-            modified[.weather] = nil
+            invalid.insert(.weather)
         }
         var next = values
+        for kind in invalid {
+            pending.invalidate(kind)
+            modified[kind] = nil
+            if kind != .network { next[kind] = nil }
+        }
         next.merge(Providers.mac()) { _, new in new }
         let player = next[.music]?.caption == "Music" ? "com.apple.Music" : "com.spotify.client"
         if !enabled.contains(.music) || next[.music] == nil
@@ -347,27 +416,22 @@ final class Feed: NSObject, ObservableObject {
         }
         if due(.weather, values[.weather]?.value == "Offline" ? 90 : 1200) {
             let location = design.city
-            request([.weather], forCity: location) { [.weather: await Providers.weather(location)] }
+            request([.weather]) { [.weather: await Providers.weather(location)] }
         }
     }
 
     private func request(
-        _ kinds: Set<WidgetKind>, forCity: City? = nil,
+        _ kinds: Set<WidgetKind>,
         fetch: @escaping () async -> [WidgetKind: Reading]
     ) {
-        pending.formUnion(kinds)
+        let id = pending.begin(kinds)
         Task { @MainActor [weak self] in
             let results = await Task.detached(priority: .utility) { await fetch() }.value
             guard let self else { return }
-            self.pending.subtract(kinds)
-            if let forCity, let current = self.city, forCity != current {
-                if self.enabled.contains(.weather) {
-                    self.request([.weather], forCity: current) { [.weather: await Providers.weather(current)] }
-                }
-                return
-            }
-            for key in kinds { self.modified[key] = Date() }
-            self.values.merge(results) { _, new in new }
+            let accepted = self.pending.finish(id, results: results)
+            guard !accepted.isEmpty else { return }
+            for key in accepted.keys { self.modified[key] = Date() }
+            self.values.merge(accepted) { _, new in new }
         }
     }
 }
