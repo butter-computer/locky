@@ -1,0 +1,176 @@
+import AppKit
+
+func checkWebWidgets() throws {
+    let fs = FileManager.default
+    let dir = fs.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let library = WidgetLibrary(folder: dir.appendingPathComponent("Widgets"))
+    let suite = "com.buttercomputer.Locky.Web." + UUID().uuidString
+    let prefs = UserDefaults(suiteName: suite)!
+    defer {
+        try? fs.removeItem(at: dir)
+        library.reload()
+        prefs.removePersistentDomain(forName: suite)
+    }
+    try fs.createDirectory(at: dir, withIntermediateDirectories: true)
+    let file = dir.appendingPathComponent("breeze.json")
+    let pack = ["pack", "Examples/breeze", file.path]
+    _ = try WidgetCommand.execute(pack, library: library)
+    check((try? WidgetCommand.execute(pack, library: library)) == nil, "never overwrite packed widgets")
+    let (data, widget) = try WidgetLibrary.read(file)
+    check(
+        widget.type == .web && widget.js?.contains("locky:update") == true
+            && widget.css?.contains("@keyframes") == true, "pack code")
+    let source = widget.sources!.first!
+    check(source.name == "weather" && source.refreshSeconds == 1200, "source configuration")
+    var fields = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+    func rejects(_ key: String, _ value: Any) -> Bool {
+        var invalid = fields
+        invalid[key] = value
+        let bytes = try! JSONSerialization.data(withJSONObject: invalid)
+        return (try? CustomWidget.decode(bytes)) == nil
+    }
+    check(
+        rejects("version", 1) && rejects("html", " ") && rejects("html", String(repeating: "x", count: 262145))
+            && rejects("detail", "oops"), "web manifest limits")
+    let sources = fields["sources"] as! [[String: Any]]
+    check(rejects("sources", sources + sources), "duplicate sources")
+    for (key, value) in [
+        ("name", "Bad" as Any), ("headers", ["Authorization": "denied"]), ("refreshSeconds", 29),
+        ("refreshSeconds", 86401),
+        ("url", "http://example.com"), ("url", "https://127.0.0.1"), ("url", "https://[::1]"),
+        ("url", "https://host.local"),
+        ("url", "https://username@example.com"), ("url", "https://example.com:1234"), ("url", "file:///tmp/file"),
+    ] {
+        var invalid = sources
+        invalid[0][key] = value
+        check(rejects("sources", invalid), "reject unsafe source \(key)=\(value)")
+    }
+    fields["sources"] = nil
+    _ = try CustomWidget.decode(JSONSerialization.data(withJSONObject: fields))
+    _ = try library.install(file, replace: false)
+    library.reload()
+    let kind = WidgetKind.custom("breeze")
+    let settings = WidgetSettings(defaults: prefs)
+    check(kind.webWidget == widget && settings.design.tile(kind) == nil, "web catalog")
+    settings.pin(kind)
+    let tile = settings.design.tile(kind)!
+    let touch = TouchState()
+    let point = CGPoint(x: 0.34, y: 0.9)
+    touch.click(tile, settings: settings, point: point)
+    check(!touch.flipped && touch.webTap?.point == point, "web targets")
+    touch.clear()
+    settings.clicks = false
+    touch.click(tile, settings: settings)
+    check(touch.webTap == nil, "disabled web clicks")
+    settings.clicks = true
+    settings.toggle(kind)
+    touch.click(tile, settings: settings)
+    check(touch.webTap == nil, "hidden web clicks")
+    var reading = WebReading()
+    check(reading.payload["status"] as? String == "loading", "initial state")
+    reading.failed = true
+    check(reading.payload["status"] as? String == "error", "offline state")
+    reading = WebReading(data: Data("[4]".utf8), updated: Date(timeIntervalSince1970: 9))
+    check(reading.payload["status"] as? String == "ready", "live data")
+    reading.failed = true
+    let stale = reading.payload
+    check(
+        stale["status"] as? String == "stale" && stale["updatedAt"] as? Double == 9000
+            && stale["data"] as? [Int] == [4], "stale data")
+    print("Web widgets passed: packaging, sources, validation, installation, taps and offline states")
+}
+
+extension AppDelegate {
+    @MainActor func verifyWebPanel() async throws {
+        let library = WidgetLibrary(folder: URL(fileURLWithPath: "Tests/Fixtures", isDirectory: true))
+        library.reload()
+        let kind = WidgetKind.custom("interactive")
+        settings.pin(kind)
+        togglePreview()
+        guard let panel = panels[kind], let host = panel.contentView else { throw WidgetError("No web panel") }
+        func findBrowser(_ view: NSView) -> WidgetBrowser? {
+            if let browser = view as? WidgetBrowser { return browser }
+            for child in view.subviews {
+                if let browser = findBrowser(child) { return browser }
+            }
+            return nil
+        }
+        for _ in 0..<100 {
+            if let browser = findBrowser(host), browser.loaded,
+                (try? await browser.evaluateJavaScript("Boolean(window.widgetReady)")) as? Bool == true
+            {
+                break
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        guard let browser = findBrowser(host), browser.loaded else { throw WidgetError("Web panel did not load") }
+        func color(_ browser: WidgetBrowser) async throws -> NSColor {
+            let image = try await browser.takeSnapshot(configuration: nil)
+            let bitmap = NSBitmapImageRep(data: image.tiffRepresentation!)!
+            return bitmap.colorAt(x: bitmap.pixelsWide / 3, y: bitmap.pixelsHigh / 3)!.usingColorSpace(.sRGB)!
+        }
+        let before = try await color(browser)
+        check(before.redComponent > 0.9 && before.greenComponent < 0.32, "wide web layout")
+        mouse(host, host.bounds.width * 0.75, host.bounds.height * 0.75)
+        try await Task.sleep(for: .milliseconds(400))
+        let afterTap = try await color(browser)
+        check(
+            afterTap.greenComponent > 0.9 && afterTap.redComponent < 0.32,
+            "web panel delivered click to lower right")
+        endPreview()
+        check(panels.isEmpty, "web panel dismissal")
+        settings.selected = nil
+        openEditor()
+        guard let editorView = editor?.contentView else { throw WidgetError("Missing editor") }
+        try await Task.sleep(for: .milliseconds(500))
+        guard let canvas = findBrowser(editorView) else { throw WidgetError("Missing canvas preview") }
+        mouse(canvas, canvas.bounds.midX, canvas.bounds.midY)
+        try await Task.sleep(for: .milliseconds(350))
+        check(settings.selected == kind, "select custom widget to edit layout")
+        settings.selected = nil
+        mouse(editorView, 979, 28)
+        try await Task.sleep(for: .milliseconds(650))
+        guard let live = findBrowser(editorView), live.loaded else {
+            throw WidgetError("Missing interactive canvas")
+        }
+        mouse(live, live.bounds.width * 0.75, live.bounds.height * 0.75)
+        try await Task.sleep(for: .milliseconds(400))
+        let editorPixel = try await color(live)
+        check(editorPixel.greenComponent > 0.9 && editorPixel.redComponent < 0.32, "editor web click target")
+        editor?.close()
+        print("Web preview passed: rendered pixels, targeted panel click, edit selection and Try clicks")
+    }
+}
+
+private actor FixtureAPI {
+    private(set) var count = 0
+    func next() throws -> Data {
+        count += 1
+        if count > 1 { throw WidgetError("Offline") }
+        return Data("42".utf8)
+    }
+}
+
+@MainActor func verifyFeedUpdates() async throws {
+    let api = FixtureAPI()
+    let source = WebSource(name: "fixture", url: "https://example.com/api", refreshSeconds: 3600)
+    let feeds = WebFeeds { _ in try await api.next() }
+    feeds.sync([source])
+    feeds.sync([source])
+    for _ in 0..<100 {
+        if feeds.readings[source] != nil { break }
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    let count = await api.count
+    check(count == 1 && feeds.readings[source]?.payload["data"] as? Int == 42, "single poller")
+    feeds.sync([source], force: true)
+    for _ in 0..<100 {
+        if feeds.readings[source]?.failed == true { break }
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    check(feeds.readings[source]?.payload["status"] as? String == "stale", "retain data on refresh failure")
+    feeds.sync([source], force: true)
+    feeds.sync([])
+    try await Task.sleep(for: .milliseconds(50))
+    check(feeds.readings.isEmpty, "hidden widgets stop polling and drop readings")
+}

@@ -250,8 +250,16 @@ extension AppDelegate {
                 print(
                     "Passed menu, catalog, pins, editor, drag, resize, styles, isolated widget panels, click, back and click-through, lock/unlock callbacks"
                 )
-                UserDefaults.standard.removePersistentDomain(forName: testSuite)
-                exit(0)
+                Task { @MainActor in
+                    do {
+                        try await verifyFeedUpdates()
+                        try await self.verifyWebPanel()
+                    } catch {
+                        check(false, "Web panel test failed — \(error)")
+                    }
+                    UserDefaults.standard.removePersistentDomain(forName: self.testSuite)
+                    exit(0)
+                }
             }
         }
     }

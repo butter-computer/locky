@@ -1,7 +1,10 @@
 import SwiftUI
 
 func checkLayout() {
-    do { try checkCustomWidgets() } catch { check(false, "Custom widgets \(error)") }
+    do {
+        try checkCustomWidgets()
+        try checkWebWidgets()
+    } catch { check(false, "Custom widgets \(error)") }
     checkRecovery()
     checkProviders()
     let desktop = URL(fileURLWithPath: NSHomeDirectory() + "/Downloads/wallpaper.jpg")
