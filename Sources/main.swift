@@ -48,8 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             self.checkWallpaper()
         }
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(
-            systemSymbolName: "square.grid.2x2", accessibilityDescription: "Locky")
+        statusItem.button?.image = MenuIcon.winkStack()
         statusItem.button?.toolTip = "Locky"
         statusItem.button?.target = self
         statusItem.button?.action = #selector(toggleManager)

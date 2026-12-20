@@ -56,6 +56,9 @@ extension AppDelegate {
         after(0.6) { [self] in
             let view = popover.contentViewController!.view
             check(popover.isShown, "menu")
+            let icon = statusItem.button?.image
+            check(icon?.isTemplate == true && icon?.size == NSSize(width: 20, height: 20), "Wink Stack menu icon")
+            check(icon?.accessibilityDescription == "Locky", "menu icon accessibility label")
             snapshot(view, "Manager")
             let art = Wallpaper.load(URL(fileURLWithPath: ".build/Manager.png"))
             check(art.image != nil && art.color != Wallpaper().color, "thumbnail and extracted accent")

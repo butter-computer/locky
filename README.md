@@ -1,3 +1,5 @@
+<img src="docs/images/locky.png" width="104" alt="Wink Stack, the Locky icon">
+
 # Locky
 
 [![macOS checks](https://github.com/butter-computer/locky/actions/workflows/macos.yml/badge.svg)](https://github.com/butter-computer/locky/actions/workflows/macos.yml)
@@ -27,7 +29,7 @@ Upgrading from **LockWidgets** automatically imports your layout and preferences
 
 <img align="right" width="255" alt="Locky menu with pinned widgets and visibility switches" src="docs/images/menu.png">
 
-1. Click the four-square icon in the menu bar. Open **View All**, search by name or category, then click **+** to pin a widget.
+1. Click the winking stack icon in the menu bar. Open **View All**, search by name or category, then click **+** to pin a widget.
 2. Return to **Pinned**. A switch hides a widget and reserves its place. Click the name to inspect it. You can keep up to ten pins, including hidden ones.
 3. Choose **Edit Layout**. Drag a widget to move it and use its lower-right handle to resize. Choose **Wide** or **Stacked** in the inspector. Changes save automatically.
 4. Click **Layout settings** or an empty part of the canvas. **Manage widgets** lets you select, hide, show or remove any pin. The back arrow in the toolbar undoes the last layout edit.
