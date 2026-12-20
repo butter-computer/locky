@@ -126,12 +126,12 @@ struct WidgetFace: View {
     private var week: some View {
         let cal = Calendar.current
         let today = cal.component(.weekday, from: date)
-        let start = cal.date(byAdding: .day, value: -((today + 5) % 7), to: date)!
+        let start = cal.date(byAdding: .day, value: -((today + 5) % 7), to: date) ?? date
         return VStack(spacing: 6) {
             Text(date.formatted(.dateTime.month(.wide).day())).font(.system(size: 14, weight: .semibold))
             HStack(spacing: 1) {
                 ForEach(0..<7, id: \.self) { index in
-                    let day = cal.date(byAdding: .day, value: index, to: start)!
+                    let day = cal.date(byAdding: .day, value: index, to: start) ?? start
                     let active = cal.isDate(date, inSameDayAs: day)
                     VStack(spacing: 2) {
                         Text(day.formatted(.dateTime.weekday(.narrow))).font(.system(size: 9, weight: .medium))

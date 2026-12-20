@@ -214,15 +214,25 @@ extension AppDelegate {
             mouse(view, view.frame.midX, view.frame.midY)
             after(0.25) { [self] in
                 check(!year.touch.flipped, "back")
+                year.touch.pressed = true
+                year.touch.hovered = true
+                year.touch.flipped = true
                 settings.clicks = false
+                check(!year.touch.pressed && !year.touch.hovered && !year.touch.flipped, "reset touch state")
                 check(panels.values.allSatisfy(\.ignoresMouseEvents), "disabled clicks")
                 settings.clicks = true
-                endPreview()
+                settings.toggle(.year)
+                check(panels[.year] == nil && !year.isVisible && year.contentView == nil, "retire hidden panel")
+                settings.toggle(.year)
+                check(panels[.year] !== year && panels[.year] != nil, "recreate shown panel")
+                didLock()
+                check(!settings.previewing && previewEnd == nil, "locking cancels active preview")
                 didLock()
                 check(
                     panels.count == 5 && panels.values.allSatisfy { space?.contains($0) == true }, "lock callback")
                 didUnlock()
-                check(panels.isEmpty, "unlock callback")
+                didUnlock()
+                check(panels.isEmpty, "idempotent unlock callback")
                 settings.edit { $0.tiles = [] }
                 didLock()
                 check(panels.isEmpty, "empty lock")

@@ -62,9 +62,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.delegate = self
         popover.behavior = .transient
         popover.animates = !testing
+        var previousKinds = Set(settings.design.shown.map(\.kind))
+        var previousCity = settings.design.city
         settings.onChange = { [weak self] in
             guard let self else { return }
-            feed.refresh(settings.design)
+            let kinds = Set(settings.design.shown.map(\.kind))
+            if kinds != previousKinds || settings.design.city != previousCity {
+                previousKinds = kinds
+                previousCity = settings.design.city
+                feed.refresh(settings.design)
+            }
             if settings.design.shown.isEmpty {
                 endPreview()
             } else if locked || settings.previewing {
@@ -220,7 +227,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             endPreview()
             return
         }
-        guard !settings.design.shown.isEmpty, !locked else { return }
+        guard !settings.design.shown.isEmpty, !locked, !settings.unavailable else { return }
         feed.refresh(settings.design)
         popover.close()
         settings.previewing = true
@@ -238,7 +245,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     @objc func refresh() {
-        guard locked || previewEnd != nil, !settings.design.shown.isEmpty,
+        guard !settings.unavailable, locked || previewEnd != nil, !settings.design.shown.isEmpty,
             let screen = NSScreen.screens.first, let space
         else {
             dismissPanels()
@@ -247,11 +254,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if settings.design.tint == .wallpaper { feed.refreshWallpaper() }
         let active = settings.design.shown
         for kind in Array(panels.keys) where !active.contains(where: { $0.kind == kind }) {
-            panels.removeValue(forKey: kind)?.orderOut(nil)
+            panels.removeValue(forKey: kind)?.dismiss()
         }
         for tile in active {
             let panel = panels[tile.kind] ?? TilePanel(tile: tile, settings: settings, feed: feed)
             panels[tile.kind] = panel
+            if !settings.clicks && !panel.ignoresMouseEvents { panel.touch.clear() }
             panel.ignoresMouseEvents = !settings.clicks
             panel.position(tile, screen: screen.frame)
             if !panel.isVisible || !space.contains(panel) {
@@ -268,13 +276,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func dismissPanels() {
         for panel in panels.values {
-            panel.orderOut(nil)
-            panel.contentView = nil
+            panel.dismiss()
         }
         panels.removeAll()
     }
 
     func reportError() {
+        previewEnd?.invalidate()
+        previewEnd = nil
+        settings.previewing = false
         settings.unavailable = true
         statusItem.button?.image = NSImage(
             systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Locky unavailable")

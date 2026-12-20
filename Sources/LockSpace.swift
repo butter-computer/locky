@@ -1,6 +1,6 @@
 import AppKit
 
-// Private SkyLight API. Use a dedicated space for our one read-only window.
+// Private SkyLight API. Use a dedicated space for the nonactivating widget panels.
 // If an OS update breaks this, keep the menu working and report the failure.
 final class LockSpace {
     private typealias Connection = @convention(c) () -> Int32

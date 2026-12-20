@@ -90,6 +90,14 @@ final class TouchState: ObservableObject {
     @Published var flipped = false
     private var reset: Timer?
 
+    func clear() {
+        reset?.invalidate()
+        reset = nil
+        pressed = false
+        hovered = false
+        flipped = false
+    }
+
     func click(_ tile: Tile, settings: WidgetSettings) {
         guard settings.clicks, settings.design.tile(tile.kind)?.shown == true else { return }
         if tile.kind == .focus {
@@ -119,6 +127,7 @@ struct LiveFace: View {
     var body: some View {
         let d = settings.design
         let detail = touch.flipped && settings.clicks
+        let current = d.tile(tile.kind) ?? tile
         let index = d.shown.firstIndex(where: { $0.kind == tile.kind }) ?? 0
         let clock = animate && [WidgetKind.clock, .local, .ny, .sf, .tokyo].contains(tile.kind)
         let timer = tile.kind == .focus && (d.focusEnd ?? .distantPast) > Date()
@@ -130,7 +139,7 @@ struct LiveFace: View {
             let front = Reading.read(tile.kind, at: tick.date, design: d, data: feed.values)
             let shown = detail ? front.detail(for: tile.kind, at: tick.date, design: d) : front
             WidgetFace(
-                tile: tile, design: d, reading: shown, date: tick.date, wallpaper: feed.wallpaper.color,
+                tile: current, design: d, reading: shown, date: tick.date, wallpaper: feed.wallpaper.color,
                 detail: detail, shimmer: shimmer && animate, moving: animate
             )
             .id(detail)
@@ -144,7 +153,7 @@ struct LiveFace: View {
         }
         .overlay {
             if touch.hovered && settings.clicks {
-                RoundedRectangle(cornerRadius: tile.stacked ? 28 : 40)
+                RoundedRectangle(cornerRadius: current.stacked ? 28 : 40)
                     .strokeBorder(.white.opacity(0.32), lineWidth: 1.3)
             }
         }
@@ -225,6 +234,12 @@ final class TilePanel: NSPanel {
         }
     }
 
+    func dismiss() {
+        orderOut(nil)
+        touch.clear()
+        contentView = nil
+    }
+
     func position(_ tile: Tile, screen: NSRect) {
         let unit = Grid.unit(screen.size)
         let center = Grid.point(tile, in: screen.size)
@@ -232,6 +247,6 @@ final class TilePanel: NSPanel {
         let h = CGFloat(tile.height) * unit
         let rect = CGRect(
             x: screen.minX + center.x - w / 2, y: screen.maxY - center.y - h / 2, width: w, height: h)
-        setFrame(rect.integral, display: true)
+        if frame != rect.integral { setFrame(rect.integral, display: true) }
     }
 }

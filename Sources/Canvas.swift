@@ -15,7 +15,7 @@ struct LayoutCanvas: View {
                     start = tile
                     settings.selected = tile.id
                 }
-                guard var t = start else { return }
+                guard var t = start, t.id == tile.id, unit.isFinite, unit > 0 else { return }
                 let dx = Int((value.translation.width / unit).rounded())
                 let dy = Int((value.translation.height / unit).rounded())
                 if resize {
@@ -41,7 +41,7 @@ struct LayoutCanvas: View {
             ZStack {
                 if settings.showWallpaper, let image = feed.wallpaper.image {
                     Image(nsImage: image).resizable().scaledToFill().frame(width: size.width, height: size.height)
-                        .clipped()
+                        .clipped().accessibilityHidden(true)
                 } else {
                     Color(hex: 0x0c1018)
                         .overlay(
@@ -101,6 +101,15 @@ struct LayoutCanvas: View {
                                 )
                                 .frame(width: CGFloat(t.width) * unit, height: CGFloat(t.height) * unit)
                                 .contentShape(Rectangle())
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel("Edit " + tile.kind.title)
+                                .accessibilityAddTraits(.isButton)
+                                .accessibilityAction { settings.selected = tile.kind }
+                                .accessibilityAdjustableAction { direction in
+                                    var resized = tile
+                                    resized.width += direction == .increment ? 1 : -1
+                                    settings.update(resized)
+                                }
                                 .onTapGesture { settings.selected = tile.kind }
                                 .gesture(drag(tile, unit: unit, resize: false))
                                 .overlay {
@@ -157,6 +166,10 @@ struct DemoFace: View {
     var body: some View {
         LiveFace(tile: tile, settings: settings, feed: feed, touch: touch)
             .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(tile.kind.title)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { touch.click(tile, settings: settings) }
             .onHover { touch.hovered = $0 }
             .gesture(
                 DragGesture(minimumDistance: 0).onChanged { _ in touch.pressed = true }
