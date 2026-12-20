@@ -282,6 +282,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 }
 
+#if TESTS
+    if CommandLine.arguments.contains("--model") {
+        checkLayout()
+        exit(0)
+    }
+#endif
+
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 let delegate = AppDelegate()

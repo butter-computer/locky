@@ -1,6 +1,7 @@
 import SwiftUI
 
 func checkLayout() {
+    checkRecovery()
     let desktop = URL(fileURLWithPath: NSHomeDirectory() + "/Downloads/wallpaper.jpg")
     let previous = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent(
         "Info.plist")

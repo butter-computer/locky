@@ -180,7 +180,12 @@ struct Manager: View {
                 Catalog(settings: settings).frame(height: min(476, maxHeight))
             } else if d.tiles.isEmpty {
                 VStack(spacing: 10) {
-                    Text("No widgets pinned").font(.headline)
+                    Text(settings.recoveryNeeded ? "Saved layout couldn’t be read" : "No widgets pinned").font(
+                        .headline)
+                    if settings.recoveryNeeded {
+                        Text("A backup was saved. Choose widgets to start again.")
+                            .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    }
                     Button("Choose Widgets", action: switchList)
                 }.frame(maxWidth: .infinity).frame(height: 112)
             } else {

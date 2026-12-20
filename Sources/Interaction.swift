@@ -14,7 +14,7 @@ extension Reading {
             let days = calendar.range(of: .day, in: .month, for: date)?.count ?? day
             return Reading("\(day)/\(days)", date.formatted(.dateTime.month(.wide)), progress)
         case .year:
-            let end = calendar.dateInterval(of: .year, for: date)!.end
+            guard let end = calendar.dateInterval(of: .year, for: date)?.end else { return self }
             let left = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: end).day ?? 0
             return Reading("\(left)d", "Until next year", 1 - (progress ?? 0))
         case .week:
@@ -124,7 +124,8 @@ struct LiveFace: View {
         let timer = tile.kind == .focus && (d.focusEnd ?? .distantPast) > Date()
         TimelineView(
             .periodic(
-                from: Calendar.current.dateInterval(of: .minute, for: Date())!.start, by: timer || clock ? 1 : 60)
+                from: Calendar.current.dateInterval(of: .minute, for: Date())?.start ?? Date(),
+                by: timer || clock ? 1 : 60)
         ) { tick in
             let front = Reading.read(tile.kind, at: tick.date, design: d, data: feed.values)
             let shown = detail ? front.detail(for: tile.kind, at: tick.date, design: d) : front

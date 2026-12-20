@@ -142,7 +142,9 @@ struct Reading: Equatable {
     }
 
     static func duration(_ seconds: Double) -> String {
-        let m = max(0, Int(seconds / 60))
+        guard seconds.isFinite, let m = Int(exactly: max(0, (seconds / 60).rounded(.towardZero))) else {
+            return "—"
+        }
         if m >= 1440 { return "\(m/1440)d \((m/60)%24)h" }
         if m >= 60 { return "\(m/60)h \(m%60)m" }
         return "\(m)m"
@@ -155,7 +157,7 @@ struct Reading: Equatable {
             let cities: [WidgetKind: City] = [.clock: design.zone, .ny: .ny, .sf: .sf, .tokyo: .tokyo]
             let city = cities[kind]
             var local = cal
-            if let city { local.timeZone = TimeZone(identifier: city.location.0)! }
+            if let city, let zone = TimeZone(identifier: city.location.0) { local.timeZone = zone }
             let h = local.component(.hour, from: date)
             let m = local.component(.minute, from: date)
             return Reading(
@@ -163,13 +165,17 @@ struct Reading: Equatable {
         case .week:
             return Reading(date.formatted(.dateTime.weekday(.wide)), date.formatted(.dateTime.month(.wide).day()))
         case .year, .month, .day:
-            let period = cal.dateInterval(of: kind == .year ? .year : kind == .month ? .month : .day, for: date)!
+            guard
+                let period = cal.dateInterval(
+                    of: kind == .year ? .year : kind == .month ? .month : .day, for: date), period.duration > 0
+            else { return Reading("—", kind.title) }
             let progress = date.timeIntervalSince(period.start) / period.duration
             let remaining = period.end.timeIntervalSince(date)
+            let days = Int(ceil(remaining / 86400))
             let label =
                 kind == .year
                 ? "of \(cal.component(.year, from: date))"
-                : kind == .month ? "\(Int(ceil(remaining/86400))) days left" : duration(remaining) + " left"
+                : kind == .month ? (days == 1 ? "1 day left" : "\(days) days left") : duration(remaining) + " left"
             return Reading("\(Int(progress * 100))%", label, progress)
         case .countdown:
             let n =

@@ -115,18 +115,43 @@ struct Design: Codable, Equatable {
     var zone: City = .london
     var note = "One thing at a time"
     var event = "New year"
-    var target = Calendar.current.dateInterval(of: .year, for: Date())!.end
+    var target = Calendar.current.dateInterval(of: .year, for: Date())?.end ?? Date()
     var focusEnd: Date?
     var shown: [Tile] { tiles.filter(\.shown) }
     func tile(_ kind: WidgetKind) -> Tile? { tiles.first { $0.kind == kind } }
 
+    // A stacked tile computes its height from width. Validate *all* widths before
+    // asking Grid.valid to inspect neighbors, including malformed persisted ones.
+    var valid: Bool {
+        guard tiles.count <= 10, Set(tiles.map(\.kind)).count == tiles.count,
+            tiles.allSatisfy({ (11...26).contains($0.width) }),
+            (Date.distantPast...Date.distantFuture).contains(target),
+            focusEnd.map({ (Date.distantPast...Date.distantFuture).contains($0) }) ?? true
+        else { return false }
+        return tiles.allSatisfy { Grid.valid($0, among: tiles) }
+    }
+
+    mutating func limitText() {
+        // Bound both bytes and graphemes without splitting emoji or combining marks.
+        func compact(_ text: String, limit: Int) -> String {
+            var result = ""
+            for character in text.prefix(limit) {
+                guard result.utf8.count + character.utf8.count <= limit * 16 else { break }
+                result.append(character)
+            }
+            return result
+        }
+        note = compact(note, limit: 140)
+        event = compact(event, limit: 60)
+    }
+
     static func load(_ defaults: UserDefaults) -> Design {
-        if let data = defaults.data(forKey: "design.v1"),
-            let design = try? JSONDecoder().decode(Self.self, from: data),
-            design.tiles.count <= 10, Set(design.tiles.map(\.kind)).count == design.tiles.count,
-            design.tiles.allSatisfy({ (11...26).contains($0.width) && Grid.valid($0, among: design.tiles) })
-        {
-            return design
+        if defaults.object(forKey: "design.v1") != nil {
+            guard let data = defaults.data(forKey: "design.v1"),
+                var saved = try? JSONDecoder().decode(Self.self, from: data), saved.valid
+            else { return Design(tiles: []) }
+            saved.limitText()
+            return saved
         }
         let old = defaults.stringArray(forKey: "enabledWidgets")?.compactMap(WidgetKind.init(rawValue:))
         let kinds: [WidgetKind] =
@@ -148,6 +173,7 @@ final class WidgetSettings: ObservableObject {
     @Published var showWallpaper: Bool { didSet { defaults.set(showWallpaper, forKey: "showWallpaper") } }
     @Published var previewing = false
     @Published var unavailable = false
+    @Published private(set) var recoveryNeeded = false
     @Published var catalog = false
     @Published var selected: WidgetKind?
     @Published private(set) var history: [Design] = []
@@ -172,13 +198,20 @@ final class WidgetSettings: ObservableObject {
         clicks = defaults.object(forKey: "interactiveWidgets") as? Bool ?? true
         showWallpaper = defaults.object(forKey: "showWallpaper") as? Bool ?? false
         design = Design.load(defaults)
+        if let raw = defaults.object(forKey: "design.v1"), design.tiles.isEmpty {
+            let saved = (raw as? Data).flatMap { try? JSONDecoder().decode(Design.self, from: $0) }
+            recoveryNeeded = saved?.valid != true
+            if recoveryNeeded { defaults.set(raw, forKey: "design.recovery") }
+        }
     }
 
     private func commit(_ next: Design) {
+        guard let encoded = try? JSONEncoder().encode(next) else { return }
+        recoveryNeeded = false
         let resize = next.tiles.count != design.tiles.count
         design = next
         if let selected, next.tile(selected) == nil { self.selected = nil }
-        defaults.set(try? JSONEncoder().encode(next), forKey: "design.v1")
+        defaults.set(encoded, forKey: "design.v1")
         onChange?()
         if resize { onMenuResize?() }
     }
@@ -186,7 +219,8 @@ final class WidgetSettings: ObservableObject {
     func edit(_ change: (inout Design) -> Void) {
         var next = design
         change(&next)
-        guard design != next else { return }
+        next.limitText()
+        guard design != next, next.valid else { return }
         history = Array(history.suffix(39)) + [design]
         commit(next)
     }
