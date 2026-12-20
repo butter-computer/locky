@@ -12,6 +12,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let popover = NSPopover()
     lazy var promptBoard = testing ? NSPasteboard.withUniqueName() : .general
     var previewEnd: Timer?
+    private let panelExit = PanelExit()
+    private var unlockWatch: Timer?
+    private var sawLock = false
     var locked = false
     var powerSource: CFRunLoopSource?
     #if TESTS
@@ -98,6 +101,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             self, selector: #selector(didUnlock), name: .init("com.apple.screenIsUnlocked"), object: nil,
             suspensionBehavior: .deliverImmediately)
         let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(
+            self, selector: #selector(stopUnlockWatch),
+            name: NSWorkspace.screensDidSleepNotification, object: nil)
         workspace.addObserver(
             self, selector: #selector(checkWallpaper), name: NSWorkspace.activeSpaceDidChangeNotification,
             object: nil)
@@ -206,7 +212,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if settings.design.tile(.battery)?.shown == true { feed.refresh(settings.design) }
     }
 
+    @objc private func stopUnlockWatch() {
+        unlockWatch?.invalidate()
+        unlockWatch = nil
+    }
+
+    // Distributed notifications can arrive after the desktop is already visible.
+    // Only arm the fallback after the session actually reports a lock.
+    private func watchUnlock() {
+        guard !testing, unlockWatch == nil else { return }
+        sawLock = sessionLocked
+        let watch = Timer(timeInterval: 0.12, repeats: true) { [weak self] timer in
+            guard let self, self.locked else {
+                timer.invalidate()
+                return
+            }
+            guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return }
+            if session["CGSSessionScreenIsLocked"] as? Bool == true {
+                self.sawLock = true
+            } else if self.sawLock {
+                self.didUnlock()
+            }
+        }
+        watch.tolerance = 0.02
+        unlockWatch = watch
+        RunLoop.main.add(watch, forMode: .common)
+    }
+
     @objc func didLock() {
+        panelExit.finish()
         reloadWidgets()
         popover.close()
         if !locked {
@@ -215,13 +249,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         editor?.orderOut(nil)
         locked = true
+        watchUnlock()
         feed.refresh(settings.design)
         endPreview()
     }
 
     @objc func didUnlock() {
+        guard locked else { return }
+        stopUnlockWatch()
         locked = false
-        endPreview()
+        fadePanels()
         if editorWasOpen {
             editor?.orderFront(nil)
             checkWallpaper()
@@ -255,11 +292,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         refresh()
     }
 
+    private func fadePanels() {
+        let outgoing = Array(panels.values)
+        panels.removeAll()
+        panelExit.begin(outgoing, animated: settings.motion)
+    }
+
     func endPreview() {
+        let wasPreviewing = previewEnd != nil
         previewEnd?.invalidate()
         previewEnd = nil
         settings.previewing = false
-        refresh()
+        if wasPreviewing && !locked { fadePanels() } else { refresh() }
     }
 
     @objc func refresh() {
@@ -269,6 +313,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             dismissPanels()
             return
         }
+        panelExit.finish()
         if settings.design.tint == .wallpaper { feed.refreshWallpaper() }
         let active = settings.design.shown
         for kind in Array(panels.keys) where !active.contains(where: { $0.kind == kind }) {

@@ -240,18 +240,14 @@ extension AppDelegate {
                 didLock()
                 check(
                     panels.count == 5 && panels.values.allSatisfy { space?.contains($0) == true }, "lock callback")
+                let outgoing = Array(panels.values)
                 didUnlock()
                 didUnlock()
                 check(panels.isEmpty, "idempotent unlock callback")
-                settings.edit { $0.tiles = [] }
-                didLock()
-                check(panels.isEmpty, "empty lock")
-                didUnlock()
-                print(
-                    "Passed menu, catalog, pins, editor, drag, resize, styles, isolated widget panels, click, back and click-through, lock/unlock callbacks"
-                )
+                check(outgoing.allSatisfy(\.ignoresMouseEvents), "unlock passes clicks immediately")
                 Task { @MainActor in
                     do {
+                        try await self.verifyExit(outgoing)
                         try await verifyFeedUpdates()
                         try await self.verifyWebPanel()
                     } catch {
@@ -262,5 +258,33 @@ extension AppDelegate {
                 }
             }
         }
+    }
+
+    @MainActor func verifyExit(_ outgoing: [TilePanel]) async throws {
+        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            try await Task.sleep(for: .milliseconds(100))
+            check(outgoing.allSatisfy { $0.alphaValue > 0 && $0.alphaValue < 1 }, "synchronized unlock fade")
+            try await Task.sleep(for: .milliseconds(220))
+        }
+        check(outgoing.allSatisfy { !$0.isVisible && $0.contentView == nil }, "release faded panels")
+        togglePreview()
+        let previous = Array(panels.values)
+        endPreview()
+        didLock()
+        check(previous.allSatisfy { !$0.isVisible }, "relock cancels previous fade")
+        try await Task.sleep(for: .milliseconds(280))
+        check(
+            panels.count == 5 && panels.values.allSatisfy { $0.alphaValue == 1 && $0.isVisible },
+            "fresh panels survive")
+        settings.motion = false
+        let instant = Array(panels.values)
+        didUnlock()
+        check(instant.allSatisfy { !$0.isVisible && $0.contentView == nil }, "no motion dismisses immediately")
+        settings.motion = true
+        settings.edit { $0.tiles = [] }
+        didLock()
+        check(panels.isEmpty, "empty lock")
+        didUnlock()
+        print("Preview, lock callbacks, unlock fade, click-through, rapid relock and motion settings passed")
     }
 }
