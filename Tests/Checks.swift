@@ -1,6 +1,7 @@
 import SwiftUI
 
 func checkLayout() {
+    do { try checkCustomWidgets() } catch { check(false, "Custom widgets \(error)") }
     checkRecovery()
     checkProviders()
     let desktop = URL(fileURLWithPath: NSHomeDirectory() + "/Downloads/wallpaper.jpg")
@@ -203,9 +204,32 @@ extension AppDelegate {
                 style.frame.size = style.fittingSize
                 snapshot(style, "Styles")
                 let menu = NSHostingView(
-                    rootView: Manager(settings: settings, feed: feed, preview: {}, edit: {}, quit: {}))
+                    rootView: Manager(
+                        settings: settings, feed: feed, preview: {}, edit: {}, quit: {}, pasteboard: promptBoard))
                 menu.frame.size = menu.fittingSize
                 snapshot(menu, "Pinned")
+                check(
+                    AgentPrompt.copy(to: promptBoard) && promptBoard.string(forType: .string) == AgentPrompt.text,
+                    "copy agent instructions on isolated pasteboard")
+                promptBoard.releaseGlobally()
+                let library = WidgetLibrary(folder: URL(fileURLWithPath: "Examples", isDirectory: true))
+                library.reload()
+                let sampleKind = WidgetKind.custom("reading-goal")
+                settings.pin(sampleKind)
+                let catalog = NSHostingView(
+                    rootView: Catalog(settings: settings, initialCategory: .custom)
+                        .frame(width: 316, height: 440).padding(16).environment(\.colorScheme, .dark))
+                catalog.frame.size = catalog.fittingSize
+                snapshot(catalog, "CustomCatalog")
+                let preview = NSHostingView(
+                    rootView: WidgetFace(
+                        tile: settings.design.tile(sampleKind)!, design: settings.design,
+                        reading: Reading.read(sampleKind, at: Date(), design: settings.design, data: [:]),
+                        date: Date(), wallpaper: .mint
+                    ).frame(width: 192, height: 82))
+                preview.frame.size = preview.fittingSize
+                snapshot(preview, "CustomWidget")
+                print("Agent clipboard and custom widget previews passed")
                 check(!win.isVisible && panels.isEmpty, "no visible test windows")
                 UserDefaults.standard.removePersistentDomain(forName: testSuite)
                 print("Offscreen editor, automatic wallpaper, stale selection and tint extraction passed")

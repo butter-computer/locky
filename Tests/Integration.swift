@@ -62,9 +62,16 @@ extension AppDelegate {
             snapshot(view, "Manager")
             let art = Wallpaper.load(URL(fileURLWithPath: ".build/Manager.png"))
             check(art.image != nil && art.color != Wallpaper().color, "thumbnail and extracted accent")
+            mouse(view, 284, view.bounds.height - 32)
+        }
+        after(0.82) { [self] in
+            check(
+                promptBoard.string(forType: .string) == AgentPrompt.text,
+                "Agent copies prompt to isolated pasteboard")
+            let view = popover.contentViewController!.view
             mouse(view, 261, 28)
         }
-        after(1.0) { [self] in
+        after(1.12) { [self] in
             let view = popover.contentViewController!.view
             check(settings.catalog, "View All")
             snapshot(view, "Catalog")
@@ -85,7 +92,7 @@ extension AppDelegate {
             check(!settings.design.tiles[0].shown, "switch")
             settings.toggle(.battery)
             let view = popover.contentViewController!.view
-            mouse(view, 174, view.bounds.height - 32)
+            mouse(view, 118, view.bounds.height - 32)
         }
         after(2.65) { [self] in
             guard let view = editor?.contentView else {
