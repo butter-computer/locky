@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "id": "swell",
+  "title": "Swell",
+  "type": "web",
+  "symbol": "water.waves",
+  "color": "#57CDFF",
+  "caption": "Ocean waves at three coasts",
+  "sources": [
+    {
+      "name": "sea",
+      "url": "https://marine-api.open-meteo.com/v1/marine?latitude=21.25,38.7,-33.91&longitude=-157.85,-9.53,151.3&current=wave_height,wave_period,wave_direction",
+      "refreshSeconds": 1800
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "id": "miso",
+  "title": "Miso",
+  "type": "web",
+  "symbol": "cat.fill",
+  "color": "#FFB267",
+  "caption": "Pixel cat and local clock"
+}

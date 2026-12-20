@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "id": "orbit",
+  "title": "Orbit",
+  "type": "web",
+  "symbol": "globe.americas.fill",
+  "color": "#70ECFF",
+  "caption": "ISS position and speed",
+  "sources": [
+    {
+      "name": "orbit",
+      "url": "https://api.wheretheiss.at/v1/satellites/25544",
+      "refreshSeconds": 30
+    }
+  ]
+}

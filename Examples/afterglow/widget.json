@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "id": "afterglow",
+  "title": "Afterglow",
+  "type": "web",
+  "symbol": "sunset.fill",
+  "color": "#FFAE85",
+  "caption": "Sunrise and sunset in three cities",
+  "sources": [
+    {
+      "name": "sun",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=35.68,37.77,19.08&longitude=139.69,-122.42,72.88&daily=sunrise,sunset&forecast_days=2&timezone=auto&timeformat=unixtime",
+      "refreshSeconds": 3600
+    }
+  ]
+}

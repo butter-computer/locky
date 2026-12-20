@@ -1,0 +1,26 @@
+<main>
+  <div class="sky"></div>
+  <div class="earth"><div class="mesh"></div></div>
+  <div class="track"></div>
+  <svg class="iss" viewBox="0 0 100 66" aria-label="Space station">
+    <defs>
+      <pattern id="cells" width="3" height="4" patternUnits="userSpaceOnUse">
+        <rect width="3" height="4" fill="#b75826" />
+        <path d="M0 4V0H3" stroke="#ffce78" fill="none" stroke-width=".9" />
+      </pattern>
+      <g id="array" stroke="#ffca78" stroke-width=".7" fill="url(#cells)">
+        <path d="M1 1h10v28H1zM14 1h10v28H14zM1 37h10v28H1zM14 37h10v28H14z" />
+        <path d="M12 1v64M0 33h25" stroke="white" />
+      </g>
+    </defs>
+    <path stroke="#c9e0ff" stroke-width="4" d="M1 33h98M50 15v36" />
+    <use href="#array" />
+    <use href="#array" x="75" />
+    <path fill="#aabdd4" d="M29 20h10v26H29zM61 20h10v26H61zM44 18h12v32H44z" />
+    <path stroke="white" stroke-width="4" d="M46 18v31M31 20v26M63 20v26M38 32h24" />
+    <rect x="43" y="30" width="14" height="8" rx="2" fill="#e4fbff" />
+  </svg>
+  <header><i></i> ISS <span></span></header>
+  <section><strong>—</strong><b></b><small>ALTITUDE</small></section>
+  <footer><em></em><em></em></footer>
+</main>

@@ -1,0 +1,154 @@
+main {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #ae4c82, #fc9470 38%, #ffdd93 62%, #f88078 82%);
+  transition: transform 0.16s ease-out;
+}
+html[data-pressed='on'] main {
+  transform: scale(0.98);
+}
+main.night {
+  background: linear-gradient(164deg, #22184c, #5446a7 40%, #d77cb6 73%, #fe976f);
+}
+main:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(95deg, #4114378c, transparent 64%);
+  pointer-events: none;
+}
+.disc {
+  position: absolute;
+  width: 33px;
+  height: 33px;
+  left: 124px;
+  top: 14px;
+  background: #fff7d7;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 6px #fffabc24,
+    0 0 0 14px #fffabc20,
+    0 0 30px #fff6b8;
+  animation: aura 5s ease-in-out infinite;
+}
+.night .disc {
+  background: #f5f0ff;
+  box-shadow:
+    0 0 0 7px #ffffff16,
+    0 0 30px #dacafa;
+  animation: none;
+}
+.stars {
+  display: none;
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  top: 8px;
+  left: 100px;
+  background: white;
+  box-shadow:
+    -13px 10px white,
+    11px 13px white,
+    22px -2px white,
+    73px 22px white,
+    64px 2px white,
+    6px 34px white,
+    -38px -2px white;
+  animation: twinkle 4s ease-in-out infinite;
+}
+.night .stars {
+  display: block;
+}
+svg {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+}
+.night svg {
+  filter: hue-rotate(-34deg) brightness(0.76);
+}
+.cloud {
+  animation: drift 17s ease-in-out infinite;
+}
+header,
+strong,
+small,
+footer {
+  position: absolute;
+  z-index: 1;
+  left: 14px;
+  text-shadow: 0 1px 6px #50204866;
+}
+header {
+  font-size: 11px;
+  top: 10px;
+  font-weight: 650;
+}
+strong {
+  font-size: 25px;
+  top: 22px;
+  letter-spacing: -0.9px;
+  font-weight: 650;
+}
+small {
+  top: 54px;
+  font-size: 10px;
+  font-weight: 550;
+}
+footer {
+  display: none;
+}
+html[data-layout='stacked'] header {
+  top: 16px;
+  font-size: 13px;
+}
+html[data-layout='stacked'] strong {
+  top: 31px;
+  font-size: 28px;
+}
+html[data-layout='stacked'] small {
+  top: 68px;
+  font-size: 11px;
+}
+html[data-layout='stacked'] .disc {
+  top: 39px;
+  left: 121px;
+  width: 44px;
+  height: 44px;
+}
+html[data-layout='stacked'] svg {
+  height: 122px;
+  bottom: 19px;
+}
+html[data-layout='stacked'] footer {
+  display: flex;
+  background: #211938;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  justify-content: space-between;
+  padding: 6px 16px 12px;
+  align-items: center;
+  font-weight: 550;
+  font-size: 10px;
+  color: #ffe3c9;
+}
+@keyframes drift {
+  50% {
+    transform: translateX(-22px);
+  }
+}
+@keyframes aura {
+  50% {
+    transform: scale(1.05);
+    filter: brightness(1.08);
+  }
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.4;
+  }
+}

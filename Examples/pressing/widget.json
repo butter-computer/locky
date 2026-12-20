@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "id": "pressing",
+  "title": "Pressing",
+  "type": "web",
+  "symbol": "music.note",
+  "color": "#FF6483",
+  "caption": "Apple Music US top ten",
+  "sources": [
+    {
+      "name": "music",
+      "url": "https://rss.marketingtools.apple.com/api/v2/us/music/most-played/10/songs.json",
+      "refreshSeconds": 3600
+    }
+  ]
+}

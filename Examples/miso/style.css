@@ -1,0 +1,46 @@
+main {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  border-radius: 18px;
+  background: #22183f;
+  transition: transform 0.13s ease-out;
+}
+html[data-pressed='on'] main {
+  transform: scale(0.98);
+}
+canvas {
+  image-rendering: pixelated;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.clock {
+  position: absolute;
+  top: 18px;
+  right: 13px;
+  text-align: center;
+  color: #fff0cf;
+  text-shadow: 1px 1px #432656;
+}
+#digits {
+  width: 90px;
+  height: 25px;
+  filter: drop-shadow(0 2px #52355f);
+}
+small {
+  display: block;
+  margin-top: 5px;
+  font:
+    700 10px ui-monospace,
+    monospace;
+  letter-spacing: 0.35px;
+}
+html[data-layout='stacked'] .clock {
+  top: 16px;
+  right: 46px;
+}
+html[data-layout='stacked'] #digits {
+  width: 100px;
+  height: 28px;
+}
