@@ -1,0 +1,238 @@
+import SwiftUI
+
+func check(_ condition: @autoclosure () -> Bool, _ message: String) {
+    if !condition() {
+        print("FAIL:", message)
+        exit(1)
+    }
+}
+func after(_ delay: Double, _ action: @escaping () -> Void) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: action)
+}
+
+extension AppDelegate {
+    func snapshot(_ view: NSView, _ name: String, opaque: Bool = true) {
+        view.layoutSubtreeIfNeeded()
+        let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
+        if opaque {
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+            NSColor(white: 0.12, alpha: 1).setFill()
+            NSRect(x: 0, y: 0, width: bitmap.pixelsWide, height: bitmap.pixelsHigh).fill()
+            NSGraphicsContext.restoreGraphicsState()
+        }
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        let data = bitmap.representation(using: .png, properties: [:])!
+        try! data.write(to: URL(fileURLWithPath: ".build/\(name).png"))
+        print(name, view.bounds)
+    }
+
+    func mouse(_ view: NSView, _ x: CGFloat, _ y: CGFloat, dx: CGFloat = 0, dy: CGFloat = 0) {
+        let window = view.window!
+        let start = NSPoint(x: x, y: view.isFlipped ? y : view.bounds.height - y)
+        let moves = dx == 0 && dy == 0 ? 0 : 6
+        for i in 0...(moves + 1) {
+            let type: NSEvent.EventType = i == 0 ? .leftMouseDown : i > moves ? .leftMouseUp : .leftMouseDragged
+            let factor = CGFloat(min(i, moves)) / CGFloat(max(1, moves))
+            let local = NSPoint(x: start.x + dx * factor, y: start.y + dy * factor * (view.isFlipped ? 1 : -1))
+            let event = NSEvent.mouseEvent(
+                with: type, location: view.convert(local, to: nil), modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime + Double(i) * 0.02,
+                windowNumber: window.windowNumber, context: nil, eventNumber: i,
+                clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1)!
+            NSApp.postEvent(event, atStart: false)
+        }
+    }
+
+    func testPreview() {
+        check(!sessionLocked, "Run the tests while unlocked")
+        setbuf(stdout, nil)
+        if CommandLine.arguments.contains("--providers") {
+            testProviders()
+            return
+        }
+        checkLayout()
+        after(0.25) { self.statusItem.button?.performClick(nil) }
+        after(0.6) { [self] in
+            let view = popover.contentViewController!.view
+            check(popover.isShown, "menu")
+            snapshot(view, "Manager")
+            let art = Wallpaper.load(URL(fileURLWithPath: ".build/Manager.png"))
+            check(art.image != nil && art.color != Wallpaper().color, "thumbnail and extracted accent")
+            mouse(view, 261, 34)
+        }
+        after(1.0) { [self] in
+            let view = popover.contentViewController!.view
+            check(settings.catalog, "View All")
+            snapshot(view, "Catalog")
+            print("Popover size", popover.contentSize)
+            mouse(view, 305, 379)
+        }
+        after(1.35) { [self] in
+            check(settings.design.tile(.day) != nil, "pin Day from catalog")
+            mouse(popover.contentViewController!.view, 261, 34)
+        }
+        after(1.7) { [self] in
+            let view = popover.contentViewController!.view
+            check(!settings.catalog, "return")
+            print(view.bounds)
+            mouse(view, 295, 92)
+        }
+        after(2.0) { [self] in
+            check(!settings.design.tiles[0].shown, "switch")
+            settings.toggle(.battery)
+            let view = popover.contentViewController!.view
+            mouse(view, 174, view.bounds.height - 32)
+        }
+        after(2.65) { [self] in
+            guard let view = editor?.contentView else {
+                print("editor not open")
+                exit(1)
+            }
+            check(settings.selected == nil, "Edit Layout opens layout settings")
+            settings.pin(.day)
+            snapshot(view, "Editor")
+            print("Wallpaper", feed.wallpaper.image?.size as Any, "Initial", settings.design.tiles[0])
+        }
+        after(3.0) { [self] in
+            let view = editor!.contentView!
+            snapshot(view, "Editor")
+            mouse(view, 232, 331, dx: -80, dy: 95)
+        }
+        after(3.5) { [self] in
+            let view = editor!.contentView!
+            snapshot(view, "Moved")
+            let t = settings.design.tiles[0]
+            print("Moved", t)
+            check(t.x == 9 && t.y == 43, "Drag")
+            mouse(view, 207, 448, dx: 43, dy: 24)
+        }
+        after(4.0) { [self] in
+            let view = editor!.contentView!
+            snapshot(view, "Resized")
+            print("Resized", settings.design.tiles[0])
+            check(settings.design.tiles[0].width > 15, "resize")
+            mouse(view, 1166, 392)
+        }
+        after(4.3) { [self] in
+            check(settings.design.tiles[0].stacked, "stacked")
+            snapshot(editor!.contentView!, "Stacked")
+            mouse(editor!.contentView!, 1179, 518)
+            after(0.35) { self.checkControls() }
+        }
+    }
+
+    func checkControls() {
+        check(settings.design.tile(.battery) == nil, "inspector remove")
+        settings.undo()
+        check(settings.design.tile(.battery) != nil, "undo remove")
+        let view = editor!.contentView!
+        after(0.3) { [self] in
+            snapshot(view, "Settings")
+            mouse(view, 1148, 504)
+        }
+        after(0.65) { [self] in
+            check(settings.design.theme == .glow, "aurora theme")
+            mouse(view, 1005, 696)
+        }
+        after(1.0) { [self] in
+            check(settings.design.tint == .wallpaper, "wallpaper tint")
+            check(Design.load(UserDefaults(suiteName: testSuite)!) == settings.design, "editor persistence")
+            snapshot(view, "Styled")
+            mouse(view, 1187, 119)
+            mouse(view, 1187, 152)
+        }
+        after(1.85) { [self] in
+            check(settings.showWallpaper && !settings.motion, "wallpaper on and animation off")
+            let desktop = NSWorkspace.shared.desktopImageURL(for: NSScreen.screens.first!)
+            check(feed.lastArt == desktop && !feed.loadingWallpaper, "toggle loaded current wallpaper")
+            if let desktop, let image = Wallpaper.load(desktop).image {
+                check(feed.wallpaper.image?.size == image.size, "automatic image size")
+            }
+            snapshot(view, "Automatic")
+            mouse(view, 1187, 119)
+            mouse(view, 1187, 152)
+            mouse(view, 1018, 239)
+        }
+        after(2.6) { [self] in
+            check(!settings.showWallpaper && settings.motion, "wallpaper off and animation on")
+            snapshot(view, "Management")
+            mouse(view, 1166, 274)
+        }
+        after(2.9) { [self] in
+            check(settings.design.tile(.battery)?.shown == false, "hide from Manage widgets")
+            mouse(view, 1012, 274)
+        }
+        after(3.2) { [self] in
+            check(settings.selected == .battery, "inspect a hidden pin")
+            mouse(view, 1010, 85)
+        }
+        after(3.5) { [self] in
+            check(settings.selected == nil, "back to layout settings")
+            mouse(view, 1198, 274)
+            after(0.3) { [self] in
+                check(settings.design.tile(.battery) == nil, "remove hidden widget")
+                settings.undo()
+                settings.undo()
+                check(settings.design.tile(.battery)?.shown == true, "undo hide and remove")
+                mouse(view, 979, 28)
+                after(0.4) { [self] in
+                    mouse(view, 698, 331)
+                    after(0.45) { [self] in
+                        snapshot(view, "Trying")
+                        editor?.close()
+                        togglePreview()
+                        after(0.8) { self.verifyPanel() }
+                    }
+                }
+            }
+        }
+    }
+
+    func verifyPanel() {
+        check(panels.count == settings.design.shown.count, "window count")
+        for (kind, panel) in panels {
+            check(
+                panel.occlusionState.contains(.visible) && space?.contains(panel) == true, "onscreen " + kind.title
+            )
+            check(
+                !panel.canBecomeKey && !panel.canBecomeMain && !panel.ignoresMouseEvents,
+                "clickable nonactivating panel")
+            check(panel.frame.width < 400 && panel.frame.height < 300, "per-widget input bounds")
+            check(!panels.values.contains { $0.kind != kind && panel.frame.intersects($0.frame) }, "separation")
+        }
+        let year = panels[.year]!
+        let view = year.contentView!
+        snapshot(view, "Year", opaque: false)
+        mouse(view, view.frame.midX, view.frame.midY)
+        after(0.45) { [self] in
+            check(year.touch.flipped, "year click")
+            snapshot(view, "Details", opaque: false)
+            check(
+                try! Data(contentsOf: URL(fileURLWithPath: ".build/Year.png"))
+                    != Data(contentsOf: URL(fileURLWithPath: ".build/Details.png")), "alternate pixels")
+            mouse(view, view.frame.midX, view.frame.midY)
+            after(0.25) { [self] in
+                check(!year.touch.flipped, "back")
+                settings.clicks = false
+                check(panels.values.allSatisfy(\.ignoresMouseEvents), "disabled clicks")
+                settings.clicks = true
+                endPreview()
+                didLock()
+                check(
+                    panels.count == 5 && panels.values.allSatisfy { space?.contains($0) == true }, "lock callback")
+                didUnlock()
+                check(panels.isEmpty, "unlock callback")
+                settings.edit { $0.tiles = [] }
+                didLock()
+                check(panels.isEmpty, "empty lock")
+                didUnlock()
+                print(
+                    "Passed menu, catalog, pins, editor, drag, resize, styles, isolated widget panels, click, back and click-through, lock/unlock callbacks"
+                )
+                UserDefaults.standard.removePersistentDomain(forName: testSuite)
+                exit(0)
+            }
+        }
+    }
+}
