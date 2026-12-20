@@ -1,0 +1,20 @@
+<main>
+  <header><i></i>London <small id="status"></small></header>
+  <button id="change" aria-label="Switch weather reading">
+    <strong id="reading">—</strong>
+    <span id="unit"></span>
+    <span id="metric">Temperature</span>
+  </button>
+  <svg viewBox="0 0 64 38" aria-hidden="true">
+    <defs>
+      <linearGradient id="wash" x1="0" x2="0" y1="0" y2="1">
+        <stop stop-color="#99fbc7" stop-opacity=".5"/>
+        <stop offset="1" stop-color="#99fbc7" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path id="area" fill="url(#wash)"/>
+    <path id="line" stroke="#9ef8c8" fill="none" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle id="now" fill="#efffe7" r="2.6" opacity="0"/>
+  </svg>
+  <nav><button>Temp</button><button>Wind</button><button>RH</button></nav>
+</main>
