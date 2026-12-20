@@ -27,9 +27,15 @@ Upgrading from **LockWidgets** automatically imports your layout and preferences
 
 ## Create widgets with an agent
 
-Click **Agent** beside **Edit Layout** to copy a prompt. Paste it into a coding agent on your Mac and describe a widget, for example “Show the time in Paris with a gold clock and the date on click.” The agent can use the installed app to validate and install a JSON file. Pin it from **View All → Custom**.
+Click **Agent** beside **Edit Layout** and paste the copied prompt into a coding agent on your Mac. Try “Build a weather card with a ten-hour chart. Let me switch between temperature, wind and humidity.” Pin the result in **View All → Custom** and use **Edit Layout → Try clicks** to explore it.
 
-Read the [custom widget guide](docs/custom-widgets.md) or open **… → Custom Widget Guide** from the menu bar. Try the [reading goal](Examples/reading-goal.json), [Paris clock](Examples/paris-clock.json) and [countdown](Examples/launch-day.json) examples. Widgets use native Locky controls and never run code. Text and progress are snapshots. Clocks and countdowns update automatically.
+<img width="240" alt="Breeze wide showing London's temperature and forecast" src="docs/images/breeze.png"> <img width="240" alt="Breeze stacked with the Wind tab selected" src="docs/images/breeze-stacked.png">
+
+**Web widgets** can draw their own HTML, CSS, SVG and canvas interfaces, animate, respond to clicks and read up to four public HTTPS JSON feeds. Locky polls while the widget is shown, even when unlocked. Review code and endpoints before rendering or installing. Keep credentials and private data out of your widgets.
+
+The [custom widget guide](docs/custom-widgets.md) is also under **… → Custom Widget Guide**. The installed app includes [Breeze](Examples/breeze), the example above. Copy it into a new folder with `"$HOME/Applications/Locky.app/Contents/MacOS/Locky" widgets init breeze`. Agents can pack the files, render both layouts, simulate clicks and verify live data before installing.
+
+**Native widgets** still support the [reading goal](Examples/reading-goal.json), [Paris clock](Examples/paris-clock.json) and [countdown](Examples/launch-day.json) formats. These use the built-in styles and require no scripts.
 
 ## First layout
 
@@ -49,11 +55,11 @@ Read the [custom widget guide](docs/custom-widgets.md) or open **… → Custom 
 
 ![Examples of Glass, Bare, Minimal, Ink, Paper, Aurora, Terminal and Frost](docs/images/themes.png)
 
-- **Theme** sets the default for all widgets. Override it with **Style** on any individual widget. Bare and Minimal have transparent backgrounds.
+- **Theme** sets the default for native widgets. Override it with **Style** on individual native widgets. Bare and Minimal have transparent backgrounds.
 - **Accent** can follow widget colors, the wallpaper or your Mac accent, or use one shared swatch. Terminal and Minimal have fixed colors.
 - **Current wallpaper** loads your primary display’s wallpaper automatically. Turning it off hides the image in the editor. Locky never changes your system wallpaper. Choosing the wallpaper accent still reads the image to extract its color.
 - **Animations** controls entrances, glints, gauges, clock hands and click transitions. Locky respects Reduce Motion.
-- **Lock screen clicks** enables alternate views for eight seconds. Click again to return immediately. The year widget shows days until January, contributions show the last seven days, and the focus timer toggles a real 25-minute session shared with the editor. Disable clicks to let mouse input pass through widgets.
+- **Lock screen clicks** enables web controls and native alternate views. Native details stay open for eight seconds. Click again to return immediately. The year widget shows days until January, contributions show the last seven days, and the focus timer toggles a real 25-minute session shared with the editor. Disable clicks to let mouse input pass through widgets.
 
 ## Widgets and data
 
@@ -85,6 +91,7 @@ Update with `git pull --ff-only` and `./install.sh`. **… → Quit Locky** stop
 | --- | --- |
 | `./build.sh` | Compile, sign and verify `.build/Locky.app` without installing |
 | `./test.sh --model` | Isolated layout, recovery, provider and interaction tests without opening a window |
+| `./Scripts/check-web.zsh` | After building, test the bundled starter and verify rendered pixels in both layouts and after a targeted click without network access |
 | `./test.sh --offscreen` | Render the editor at default and minimum sizes and check automatic wallpaper loading |
 | `./test.sh` | Exercise the menu, drag, resize, styles, clicks and simulated session changes on a 1512 × 982 primary display. Other sizes and locked sessions use offscreen checks. |
 | `./test.sh --providers` | Live GitHub and weather checks, local service probes and simulated playback. Requires network access and authenticated `gh`. |
