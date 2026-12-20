@@ -37,6 +37,20 @@ The [custom widget guide](docs/custom-widgets.md) is also under **… → Custom
 
 **Native widgets** still support the [reading goal](Examples/reading-goal.json), [Paris clock](Examples/paris-clock.json) and [countdown](Examples/launch-day.json) formats. These use the built-in styles and require no scripts.
 
+### Five more starters
+
+![Live previews of Orbit, Swell, Miso, Afterglow and Pressing](docs/images/collection.png)
+
+| Starter | Tap controls | Source |
+| --- | --- | --- |
+| [Orbit](Examples/orbit) | Cycle ISS altitude, speed and coordinates | [Where the ISS at](https://wheretheiss.at/w/developer) |
+| [Swell](Examples/swell) | Switch coasts on the left or change units on the boat | [Open-Meteo Marine](https://open-meteo.com/en/docs/marine-weather-api) |
+| [Miso](Examples/miso) | Pet the cat or switch the clock between 12 and 24 hours | Local clock |
+| [Afterglow](Examples/afterglow) | Switch city to see the next sunrise or sunset | [Open-Meteo](https://open-meteo.com/en/docs) |
+| [Pressing](Examples/pressing) | Move back on the record or forward on the title | [Apple Music US chart](https://rss.marketingtools.apple.com/) |
+
+Use `widgets init DIR NAME` to copy any starter into a new directory. The [walkthrough](docs/custom-widgets.md#try-the-collection) covers rendering and installation.
+
 ## First layout
 
 <img align="right" width="255" alt="Locky menu with pinned widgets and visibility switches" src="docs/images/menu.png">
@@ -45,7 +59,7 @@ The [custom widget guide](docs/custom-widgets.md) is also under **… → Custom
 2. Return to **Pinned**. A switch hides a widget and reserves its place. Click the name to inspect it. You can keep up to ten pins, including hidden ones.
 3. Choose **Edit Layout**. Drag a widget to move it and use its lower-right handle to resize. Choose **Wide** or **Stacked** in the inspector. Changes save automatically.
 4. Click **Layout settings** or an empty part of the canvas. **Manage widgets** lets you select, hide, show or remove any pin. The back arrow in the toolbar undoes the last layout edit.
-5. Use **Try clicks** to interact with the canvas. For a full-size desktop preview, use **… → Try Widgets for 10 Seconds** in the menu bar. Click the menu bar icon to finish early.
+5. Use **Try clicks** to interact with the canvas. For a full-size desktop preview, use **… → Try Widgets for 10 Seconds** in the menu bar. Click the menu bar icon to finish early. On unlock or when the preview ends, the panels stop receiving clicks immediately and fade out together over 220 ms. Turning off animations or enabling Reduce Motion skips the fade.
 
 <br clear="right">
 

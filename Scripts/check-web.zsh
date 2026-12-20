@@ -8,6 +8,13 @@ trap 'rm -rf "$work"' EXIT
 "$locky" widgets pack "$work/src" "$work/breeze.json"
 "$locky" widgets validate "$work/breeze.json"
 "$locky" widgets render "$work/breeze.json" "$work/loading.png"
+for name in afterglow miso orbit pressing swell; do
+    "$locky" widgets init "$work/$name" "$name"
+    "$locky" widgets pack "$work/$name" "$work/$name.json"
+    "$locky" widgets validate "$work/$name.json"
+    "$locky" widgets render "$work/$name.json" "$work/$name-wide.png"
+    "$locky" widgets render "$work/$name.json" "$work/$name-stack.png" --stacked --tap 0.5,0.75
+done
 fixture=Tests/Fixtures/interactive.json
 "$locky" widgets render "$fixture" "$work/wide.png" --tap 0.25,0.25
 "$locky" widgets render "$fixture" "$work/stacked.png" --stacked

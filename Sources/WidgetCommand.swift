@@ -4,7 +4,7 @@ enum WidgetCommand {
     static let usage = """
         Locky custom widgets
           widgets guide                    Read the format and examples
-          widgets init DIR                 Copy the editable Breeze starter into a new folder
+          widgets init DIR [NAME]          Copy Breeze or a named starter into a new folder
           widgets pack DIR FILE            Bundle widget.json, index.html, style.css and widget.js
           widgets render FILE PNG [--stacked] [--tap 0.5,0.5] [--live]
           widgets list                     List installed widgets and validation errors
@@ -33,12 +33,17 @@ enum WidgetCommand {
 
     static func execute(_ args: [String], library: WidgetLibrary) throws -> String {
         if args.isEmpty || args == ["--help"] { return usage }
-        if args.count == 2 && args.first == "init" {
-            guard let starter = Bundle.main.url(forResource: "Breeze", withExtension: nil) else {
-                throw WidgetError("Starter missing. Use the installed Locky app or Examples/breeze in the repo.")
+        if (2...3).contains(args.count) && args.first == "init" {
+            let examples = ["Breeze", "Afterglow", "Miso", "Orbit", "Pressing", "Swell"]
+            let requested = args.count == 3 ? args[2] : "Breeze"
+            guard let name = examples.first(where: { $0.lowercased() == requested.lowercased() }) else {
+                throw WidgetError("Choose a starter from " + examples.joined(separator: ", "))
+            }
+            guard let starter = Bundle.main.url(forResource: name, withExtension: nil) else {
+                throw WidgetError("Starter missing. Use the installed Locky app or Examples in the repo.")
             }
             try FileManager.default.copyItem(at: starter, to: URL(fileURLWithPath: args[1], isDirectory: true))
-            return "Created Breeze starter in \(args[1])"
+            return "Created \(name) starter in \(args[1])"
         }
         if args.count == 3 && args.first == "pack" {
             return try WebTools.pack(

@@ -7,8 +7,10 @@ plutil -lint Info.plist
 cp Info.plist "$app/Contents/"
 mkdir -p "$app/Contents/Resources"
 cp docs/custom-widgets.md "$app/Contents/Resources/CustomWidgets.txt"
-mkdir -p "$app/Contents/Resources/Breeze"
-cp Examples/breeze/{widget.json,index.html,style.css,widget.js} "$app/Contents/Resources/Breeze/"
+for starter in Breeze Afterglow Miso Orbit Pressing Swell; do
+    mkdir -p "$app/Contents/Resources/$starter"
+    cp "Examples/${starter:l}"/{widget.json,index.html,style.css,widget.js} "$app/Contents/Resources/$starter/"
+done
 xcrun swift Scripts/Iconset.swift
 iconutil -c icns .build/Locky.iconset -o "$app/Contents/Resources/Locky.icns"
 xcrun swiftc -j4 -O -warnings-as-errors -target "$(uname -m)-apple-macosx14.0" Sources/*.swift -o "$app/Contents/MacOS/Locky"

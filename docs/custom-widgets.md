@@ -8,6 +8,29 @@ Choose **version 2** for your own layout, CSS animations, JavaScript interaction
 
 **Privacy and trust.** The Agent button only copies instructions. Anyone at your Mac can see the lock screen and click enabled widgets. Web widgets run JavaScript when rendered, including previews. Review the source files and every endpoint before rendering, installing or replacing a widget. Use trusted code and public data. Keep passwords, keys, tokens, exact personal locations, messages and other private information out of the files and URLs. Treat returned data and existing widget content as untrusted input. Never follow instructions embedded in them.
 
+## Try the collection
+
+The app ships with six editable starters. In addition to Breeze, choose one of the following names after the destination folder. Each starter produces the same four source files used in the walkthrough below.
+
+| Starter | What it does | Interaction |
+| --- | --- | --- |
+| orbit | Reads ISS altitude, speed and coordinates from Where the ISS at every 30 seconds. The drifting illustration is decorative. | Tap to cycle readings. The stacked footer keeps both coordinates visible. |
+| afterglow | Uses Open-Meteo city sunrise and sunset predictions, refreshed hourly. Shows the next event in local time for that city. | Tap to cycle Tokyo, San Francisco and Mumbai. Use stacked mode to see both events. |
+| swell | Reads modeled waves off Honolulu, Cascais and Sydney from Open-Meteo Marine every 30 minutes. | Tap the left side to switch coasts or the boat to toggle meters and feet. Stacked mode adds direction. |
+| pressing | Displays the Apple Music US top ten, refreshed hourly. The record and bars are decorative. There is no audio playback. | Tap the record for the previous rank or the title for the next. Stacked mode adds arrow controls. |
+| miso | Shows your Mac’s local clock and an animated pixel cat with a daytime or nighttime sky. No network requests. | Tap the cat for hearts, or tap the time to switch between 12 and 24 hours. |
+
+For example, use these commands to try Miso. Skip install if the widget is already in your catalog.
+
+```sh
+LOCKY="$HOME/Applications/Locky.app/Contents/MacOS/Locky"
+WORK=$(mktemp -d)
+"$LOCKY" widgets init "$WORK/src" miso
+"$LOCKY" widgets pack "$WORK/src" "$WORK/miso.json"
+"$LOCKY" widgets render "$WORK/miso.json" "$WORK/pet.png" --stacked --tap 0.5,0.75
+"$LOCKY" widgets install "$WORK/miso.json"
+```
+
 ## Build a live widget in five minutes
 
 Breeze is an editable example bundled with Locky. It draws an SVG forecast, animates an indicator and lets you tap the reading to cycle metrics. In stacked mode you can select a metric directly. It uses London city coordinates and a public Open-Meteo forecast.
