@@ -1,0 +1,27 @@
+name: macOS checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check shell scripts and bundle metadata
+        run: |
+          for script in *.sh Scripts/*.zsh; do zsh -n "$script"; done
+          plutil -lint Info.plist
+      - name: Run isolated regression tests
+        run: ./test.sh --model
+      - name: Build and verify signature
+        run: ./build.sh
