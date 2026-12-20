@@ -62,24 +62,24 @@ extension AppDelegate {
             snapshot(view, "Manager")
             let art = Wallpaper.load(URL(fileURLWithPath: ".build/Manager.png"))
             check(art.image != nil && art.color != Wallpaper().color, "thumbnail and extracted accent")
-            mouse(view, 261, 34)
+            mouse(view, 261, 28)
         }
         after(1.0) { [self] in
             let view = popover.contentViewController!.view
             check(settings.catalog, "View All")
             snapshot(view, "Catalog")
             print("Popover size", popover.contentSize)
-            mouse(view, 305, 379)
+            mouse(view, 305, 365)
         }
         after(1.35) { [self] in
             check(settings.design.tile(.day) != nil, "pin Day from catalog")
-            mouse(popover.contentViewController!.view, 261, 34)
+            mouse(popover.contentViewController!.view, 261, 28)
         }
         after(1.7) { [self] in
             let view = popover.contentViewController!.view
             check(!settings.catalog, "return")
             print(view.bounds)
-            mouse(view, 295, 92)
+            mouse(view, 295, 79)
         }
         after(2.0) { [self] in
             check(!settings.design.tiles[0].shown, "switch")

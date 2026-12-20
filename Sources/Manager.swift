@@ -154,12 +154,8 @@ struct Manager: View {
         let maxHeight = max(150, (NSScreen.screens.first?.visibleFrame.height ?? 800) - 190)
         VStack(spacing: 14) {
             HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(settings.catalog ? "Widget catalog" : "Locky")
-                        .font(.system(size: 17, weight: .semibold))
-                    Text("\(d.tiles.count) of 10 pinned  ·  \(d.shown.count) visible")
-                        .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
-                }
+                Text(settings.catalog ? "Widget catalog" : "Locky")
+                    .font(.system(size: 17, weight: .semibold))
                 Spacer()
                 if settings.catalog || !d.tiles.isEmpty {
                     Button(settings.catalog ? "Pinned" : "View All", action: switchList)
