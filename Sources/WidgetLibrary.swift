@@ -24,6 +24,11 @@ struct WidgetLibrary {
     }
 
     static func read(_ url: URL) throws -> (Data, CustomWidget) {
+        let data = try readBytes(url)
+        return (data, try CustomWidget.decode(data))
+    }
+
+    static func readBytes(_ url: URL) throws -> Data {
         let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         guard fd >= 0 else {
             throw WidgetError("Cannot open widget file. Check file access and avoid symbolic links.")
@@ -31,11 +36,10 @@ struct WidgetLibrary {
         let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         defer { try? file.close() }
         var info = stat()
-        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_size <= 16384 else {
-            throw WidgetError("Use a regular JSON file of at most 16 KiB.")
+        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_size <= CustomWidget.maxSize else {
+            throw WidgetError("Use a regular file of at most 256 KiB.")
         }
-        let data = try file.read(upToCount: 16385) ?? Data()
-        return (data, try CustomWidget.decode(data))
+        return try file.read(upToCount: CustomWidget.maxSize + 1) ?? Data()
     }
 
     func scan() -> Snapshot {

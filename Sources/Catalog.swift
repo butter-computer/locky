@@ -188,7 +188,13 @@ enum WidgetKind: Hashable, Identifiable, Codable, RawRepresentable {
             guard let widget = WidgetLibrary.current.widgets[id] else {
                 return (.custom, id, "exclamationmark.triangle", "Widget file unavailable", 0xffcc72)
             }
-            return (.custom, widget.title, widget.symbol, widget.caption, widget.accent)
+            let info =
+                widget.type == .web
+                ? ((widget.sources ?? []).isEmpty
+                    ? "Web · " + widget.caption
+                    : "Web · " + (URL(string: widget.sources?.first?.url ?? "")?.host ?? widget.caption))
+                : widget.caption
+            return (.custom, widget.title, widget.symbol, info, widget.accent)
         }
     }
     var section: SectionKind { details.0 }

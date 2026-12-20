@@ -185,16 +185,25 @@ struct TileInspector: View {
                 ).accessibilityLabel("Widget size")
                 Text("\(tile.width)").monospacedDigit().frame(width: 20)
             }
-            HStack {
-                Text("Style")
-                Spacer()
-                Picker("Style", selection: binding(\.theme)) {
-                    Text("Layout theme (\(settings.design.theme.rawValue))").tag(nil as Theme?)
-                    ForEach(Theme.allCases) { Text($0.rawValue).tag(Optional($0)) }
-                }.labelsHidden()
+            if tile.kind.webWidget == nil {
+                HStack {
+                    Text("Style")
+                    Spacer()
+                    Picker("Style", selection: binding(\.theme)) {
+                        Text("Layout theme (\(settings.design.theme.rawValue))").tag(nil as Theme?)
+                        ForEach(Theme.allCases) { Text($0.rawValue).tag(Optional($0)) }
+                    }.labelsHidden()
+                }
             }
             switch tile.kind {
             case .custom(let id):
+                if let web = tile.kind.webWidget {
+                    Text("Custom interface").font(.headline)
+                    ForEach(web.sources ?? [], id: \.name) { source in
+                        Label(URL(string: source.url)?.host ?? source.name, systemImage: "network")
+                            .font(.callout).lineLimit(1).help(source.url)
+                    }
+                }
                 Text(
                     tile.kind.available
                         ? "Custom widget · " + id

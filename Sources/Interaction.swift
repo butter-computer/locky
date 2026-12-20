@@ -88,6 +88,7 @@ final class TouchState: ObservableObject {
     @Published var pressed = false
     @Published var hovered = false
     @Published var flipped = false
+    @Published var webTap: WebTap?
     private var reset: Timer?
 
     func clear() {
@@ -96,10 +97,15 @@ final class TouchState: ObservableObject {
         pressed = false
         hovered = false
         flipped = false
+        webTap = nil
     }
 
-    func click(_ tile: Tile, settings: WidgetSettings) {
+    func click(_ tile: Tile, settings: WidgetSettings, point: CGPoint = CGPoint(x: 0.5, y: 0.5)) {
         guard settings.clicks, settings.design.tile(tile.kind)?.shown == true else { return }
+        if tile.kind.webWidget != nil {
+            webTap = WebTap(point: point)
+            return
+        }
         if tile.kind == .focus {
             settings.toggleFocus()
             return
@@ -125,13 +131,26 @@ struct LiveFace: View {
     @State private var shimmer = false
     var animate: Bool { settings.motion && !reduce }
     var body: some View {
+        if let web = tile.kind.webWidget {
+            WebTile(
+                widget: web, tile: settings.design.tile(tile.kind) ?? tile, motion: animate,
+                interactive: settings.clicks, hovered: settings.clicks && touch.hovered,
+                pressed: settings.clicks && touch.pressed, tap: touch.webTap
+            )
+            .allowsHitTesting(false).clipped()
+        } else {
+            nativeFace
+        }
+    }
+
+    private var nativeFace: some View {
         let d = settings.design
         let detail = touch.flipped && settings.clicks
         let current = d.tile(tile.kind) ?? tile
         let index = d.shown.firstIndex(where: { $0.kind == tile.kind }) ?? 0
         let clock = animate && [WidgetKind.clock, .local, .ny, .sf, .tokyo].contains(tile.kind)
         let timer = tile.kind == .focus && (d.focusEnd ?? .distantPast) > Date()
-        TimelineView(
+        return TimelineView(
             .periodic(
                 from: Calendar.current.dateInterval(of: .minute, for: Date())?.start ?? Date(),
                 by: timer || clock ? 1 : 60)
@@ -225,9 +244,12 @@ final class TilePanel: NSPanel {
         case .leftMouseDown:
             touch.pressed = settings.clicks && host.bounds.contains(event.locationInWindow)
         case .leftMouseUp:
-            let inside = host.bounds.contains(event.locationInWindow)
+            let location = host.convert(event.locationInWindow, from: nil)
+            let inside = host.bounds.contains(location)
             if touch.pressed && inside, let tile = settings.design.tile(kind) {
-                touch.click(tile, settings: settings)
+                let y = location.y / host.bounds.height
+                let point = CGPoint(x: location.x / host.bounds.width, y: host.isFlipped ? y : 1 - y)
+                touch.click(tile, settings: settings, point: point)
             }
             touch.pressed = false
         default: super.sendEvent(event)

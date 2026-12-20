@@ -379,6 +379,7 @@ final class Feed: NSObject, ObservableObject {
     }
 
     func refresh(_ design: Design, force: Bool = false) {
+        WebFeeds.shared.sync(Set(design.shown.flatMap { $0.kind.webWidget?.sources ?? [] }), force: force)
         let active = Set(design.shown.map(\.kind))
         var invalid = enabled.subtracting(active)
         enabled = active

@@ -171,13 +171,20 @@ struct DemoFace: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { touch.click(tile, settings: settings) }
             .onHover { touch.hovered = $0 }
-            .gesture(
-                DragGesture(minimumDistance: 0).onChanged { _ in touch.pressed = true }
-                    .onEnded { value in
-                        touch.pressed = false
-                        if abs(value.translation.width) < 8 && abs(value.translation.height) < 8 {
-                            touch.click(tile, settings: settings)
-                        }
-                    })
+            .overlay {
+                GeometryReader { geo in
+                    Color.clear.contentShape(Rectangle()).gesture(
+                        DragGesture(minimumDistance: 0).onChanged { _ in touch.pressed = true }
+                            .onEnded { value in
+                                touch.pressed = false
+                                if abs(value.translation.width) < 8 && abs(value.translation.height) < 8 {
+                                    let point = CGPoint(
+                                        x: value.location.x / max(1, geo.size.width),
+                                        y: value.location.y / max(1, geo.size.height))
+                                    touch.click(tile, settings: settings, point: point)
+                                }
+                            })
+                }
+            }
     }
 }

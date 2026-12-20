@@ -6,9 +6,9 @@ struct WidgetError: LocalizedError {
     var errorDescription: String? { message }
 }
 
-// Widget files are data only. No executable callbacks, URLs, file references or interpolation.
+// Version 1 uses native faces. Version 2 draws a self-contained web view.
 struct CustomWidget: Decodable, Equatable {
-    enum Mode: String, Decodable { case text, clock, countdown }
+    enum Mode: String, Decodable { case text, clock, countdown, web }
     let version: Int
     let id: String
     let title: String
@@ -22,10 +22,15 @@ struct CustomWidget: Decodable, Equatable {
     let target: Date?
     let detail: String?
     let detailCaption: String?
+    let html: String?
+    let css: String?
+    let js: String?
+    let sources: [WebSource]?
+    static let maxSize = 256 * 1024
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case version, id, title, symbol, color, type, caption, value, progress, timeZone, target, detail,
-            detailCaption
+            detailCaption, html, css, js, sources
     }
 
     static func validID(_ id: String) -> Bool {
@@ -33,13 +38,18 @@ struct CustomWidget: Decodable, Equatable {
     }
 
     static func decode(_ data: Data) throws -> Self {
-        guard data.count <= 16384 else { throw WidgetError("Maximum file size is 16 KiB.") }
+        guard data.count <= maxSize else { throw WidgetError("Maximum file size is 256 KiB.") }
         guard let fields = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw WidgetError("Expected a JSON object.")
         }
         let allowed = Set(CodingKeys.allCases.map(\.rawValue))
         if let key = fields.keys.sorted().first(where: { !allowed.contains($0) }) {
             throw WidgetError("Unknown field ‘\(key.prefix(60))’.")
+        }
+        if let sources = fields["sources"] as? [[String: Any]] {
+            for source in sources where !Set(source.keys).isSubset(of: ["name", "url", "refreshSeconds"]) {
+                throw WidgetError("Only name, url and refreshSeconds are supported on a source.")
+            }
         }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
@@ -52,12 +62,26 @@ struct CustomWidget: Decodable, Equatable {
             throw WidgetError(
                 "Invalid ‘\(context.codingPath.last?.stringValue ?? "widget")’. \(context.debugDescription)")
         }
+        if widget.version == 1 && data.count > 16384 { throw WidgetError("Version 1 files must fit in 16 KiB.") }
         try widget.validate()
         return widget
     }
 
     private func validate() throws {
-        guard version == 1 else { throw WidgetError("Expected version 1.") }
+        if type == .web {
+            guard version == 2, let html, !html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                value == nil, progress == nil, timeZone == nil, target == nil, detail == nil, detailCaption == nil
+            else { throw WidgetError("Web widgets require version 2, html and no native face fields.") }
+            let feeds = sources ?? []
+            guard feeds.count <= 4, Set(feeds.map(\.name)).count == feeds.count else {
+                throw WidgetError("Declare up to four uniquely named sources.")
+            }
+            for feed in feeds { try feed.validate() }
+        } else {
+            guard version == 1, html == nil, css == nil, js == nil, sources == nil else {
+                throw WidgetError("Use version 1 for native widgets and version 2 with type web for HTML.")
+            }
+        }
         guard Self.validID(id) else {
             throw WidgetError("Use a lowercase ID starting with a letter, up to 40 letters, digits or hyphens.")
         }
@@ -84,6 +108,7 @@ struct CustomWidget: Decodable, Equatable {
             throw WidgetError("Supply both detail and detailCaption, or omit both.")
         }
         switch type {
+        case .web: break
         case .text:
             guard let value, timeZone == nil, target == nil else {
                 throw WidgetError("Text needs value and no timeZone or target.")
@@ -108,6 +133,7 @@ struct CustomWidget: Decodable, Equatable {
     var accent: Int { Int(color.dropFirst(), radix: 16) ?? 0x7edaff }
 
     func reading(at date: Date) -> Reading {
+        if type == .web { return Reading(caption, title, long: true) }
         var display = value ?? "—"
         var secondary = detail
         var label = detailCaption
@@ -138,5 +164,13 @@ struct CustomWidget: Decodable, Equatable {
             }
         }
         return Reading(display, caption, progress, long: display.count > 10, extra: secondary, label: label)
+    }
+}
+
+extension WidgetKind {
+    var webWidget: CustomWidget? {
+        guard case .custom(let id) = self, let widget = WidgetLibrary.current.widgets[id], widget.type == .web
+        else { return nil }
+        return widget
     }
 }

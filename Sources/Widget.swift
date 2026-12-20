@@ -25,6 +25,14 @@ struct WidgetFace: View {
     }
 
     var body: some View {
+        if let web = tile.kind.webWidget, tile.kind.available {
+            WebTile(widget: web, tile: tile).allowsHitTesting(false).clipped()
+        } else {
+            nativeFace
+        }
+    }
+
+    private var nativeFace: some View {
         GeometryReader { proxy in
             let w: CGFloat = 192
             let h: CGFloat = tile.stacked ? 162 : 82

@@ -135,6 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     @objc func reloadWidgets() {
         guard !testing, WidgetLibrary.user.reload() else { return }
+        feed.refresh(settings.design)
         settings.objectWillChange.send()
         settings.onChange?()
         settings.onMenuResize?()
