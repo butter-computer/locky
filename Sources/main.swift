@@ -1,0 +1,286 @@
+import IOKit.ps
+import SwiftUI
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+    var panels = [WidgetKind: TilePanel]()
+    let feed = Feed()
+    var editor: NSWindow?
+    var refreshTimer: Timer?
+    var editorWasOpen = false
+    let space = LockSpace()
+    var statusItem: NSStatusItem!
+    let popover = NSPopover()
+    var previewEnd: Timer?
+    var locked = false
+    var powerSource: CFRunLoopSource?
+    #if TESTS
+        let testing = CommandLine.arguments.contains("--test")
+    #else
+        let testing = false
+    #endif
+    let testSuite = "com.buttercomputer.Locky.Test." + UUID().uuidString
+    lazy var settings = WidgetSettings(defaults: testing ? UserDefaults(suiteName: testSuite)! : .standard)
+
+    var sessionLocked: Bool {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        return session?["CGSSessionScreenIsLocked"] as? Bool ?? false
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        #if TESTS
+            if testing
+                && (sessionLocked || NSScreen.screens.first?.frame.size != CGSize(width: 1512, height: 982)
+                    || CommandLine.arguments.contains("--offscreen")
+                    || CommandLine.arguments.contains("--providers"))
+            {
+                if CommandLine.arguments.contains("--providers") { testProviders() } else { testOffscreen() }
+                return
+            }
+        #endif
+        feed.start()
+        feed.refresh(settings.design)
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            self.feed.refresh(self.settings.design)
+            self.checkWallpaper()
+        }
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.button?.image = NSImage(
+            systemSymbolName: "square.grid.2x2", accessibilityDescription: "Locky")
+        statusItem.button?.toolTip = "Locky"
+        statusItem.button?.target = self
+        statusItem.button?.action = #selector(toggleManager)
+
+        let manager = Manager(
+            settings: settings, feed: feed, preview: { [weak self] in self?.togglePreview() },
+            edit: { [weak self] in self?.openEditor() }, quit: { NSApp.terminate(nil) })
+        popover.contentViewController = NSHostingController(rootView: manager)
+        popover.contentSize = popover.contentViewController!.view.fittingSize
+        popover.delegate = self
+        popover.behavior = .transient
+        popover.animates = !testing
+        settings.onChange = { [weak self] in
+            guard let self else { return }
+            feed.refresh(settings.design)
+            if settings.design.shown.isEmpty {
+                endPreview()
+            } else if locked || settings.previewing {
+                refresh()
+            }
+        }
+        settings.onMenuResize = { [weak self] in
+            DispatchQueue.main.async { self?.sizeMenu() }
+        }
+        if space == nil { reportError() }
+
+        let distributed = DistributedNotificationCenter.default()
+        distributed.addObserver(
+            self, selector: #selector(didLock), name: .init("com.apple.screenIsLocked"), object: nil,
+            suspensionBehavior: .deliverImmediately)
+        distributed.addObserver(
+            self, selector: #selector(didUnlock), name: .init("com.apple.screenIsUnlocked"), object: nil,
+            suspensionBehavior: .deliverImmediately)
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(
+            self, selector: #selector(checkWallpaper), name: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(checkWallpaper), name: NSApplication.didBecomeActiveNotification, object: nil
+        )
+        for name in [
+            NSWorkspace.screensDidWakeNotification, NSWorkspace.didWakeNotification,
+            NSWorkspace.sessionDidBecomeActiveNotification,
+        ] {
+            workspace.addObserver(self, selector: #selector(syncSession), name: name, object: nil)
+        }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(refresh),
+            name: NSApplication.didChangeScreenParametersNotification, object: nil)
+
+        powerSource = IOPSNotificationCreateRunLoopSource(
+            { pointer in
+                guard let pointer else { return }
+                Unmanaged<AppDelegate>.fromOpaque(pointer).takeUnretainedValue().powerChanged()
+            }, Unmanaged.passUnretained(self).toOpaque())?.takeRetainedValue()
+        if let powerSource { CFRunLoopAddSource(CFRunLoopGetMain(), powerSource, .commonModes) }
+
+        syncSession()
+        if CommandLine.arguments.contains("--preview") { togglePreview() }
+        #if TESTS
+            if testing { testPreview() }
+        #endif
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openEditor()
+        return false
+    }
+
+    @objc func toggleManager() {
+        guard let button = statusItem.button, !locked else { return }
+        if popover.isShown {
+            popover.performClose(nil)
+            return
+        }
+        if settings.previewing { endPreview() }
+        settings.catalog = false
+        feed.refresh(settings.design)
+        sizeMenu()
+        NSApp.activate(ignoringOtherApps: true)
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    }
+
+    func sizeMenu() {
+        guard let view = popover.contentViewController?.view else { return }
+        view.layoutSubtreeIfNeeded()
+        popover.contentSize = view.fittingSize
+    }
+
+    func openEditor() {
+        guard !locked, let screen = NSScreen.screens.first else { return }
+        endPreview()
+        popover.close()
+        NSApp.activate(ignoringOtherApps: true)
+        if settings.showWallpaper || settings.design.tint == .wallpaper {
+            feed.refreshWallpaper(force: true)
+        }
+        if let editor, editor.isMiniaturized { editor.deminiaturize(nil) }
+        if let editor, editor.isVisible {
+            editor.makeKeyAndOrderFront(nil)
+            return
+        }
+        let content = Editor(
+            settings: settings, feed: feed, screen: screen.frame.size,
+            done: { [weak self] in self?.editor?.close() })
+        let vc = NSHostingController(rootView: content)
+        vc.sizingOptions = []
+        let window = NSWindow(contentViewController: vc)
+        window.title = "Locky"
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.styleMask = [.titled, .closable, .resizable, .miniaturizable]
+        window.isReleasedWhenClosed = false
+        window.contentMinSize = NSSize(width: 950, height: 580)
+        window.setContentSize(
+            NSSize(
+                width: min(1230, screen.visibleFrame.width - 70), height: min(740, screen.visibleFrame.height - 80)
+            ))
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        editor = window
+    }
+
+    @objc func checkWallpaper() {
+        guard editor?.isVisible == true, !locked, settings.showWallpaper || settings.design.tint == .wallpaper
+        else { return }
+        feed.refreshWallpaper()
+    }
+
+    func powerChanged() {
+        if settings.design.tile(.battery)?.shown == true { feed.refresh(settings.design) }
+    }
+
+    @objc func didLock() {
+        popover.close()
+        if !locked {
+            dismissPanels()
+            editorWasOpen = editor?.isVisible == true
+        }
+        editor?.orderOut(nil)
+        locked = true
+        feed.refresh(settings.design)
+        endPreview()
+    }
+
+    @objc func didUnlock() {
+        locked = false
+        endPreview()
+        if editorWasOpen {
+            editor?.orderFront(nil)
+            checkWallpaper()
+            editorWasOpen = false
+        }
+    }
+
+    @objc func syncSession() {
+        if sessionLocked {
+            didLock()
+        } else if locked {
+            didUnlock()
+        } else {
+            feed.refresh(settings.design)
+            refresh()
+        }
+    }
+
+    func togglePreview() {
+        if previewEnd != nil {
+            endPreview()
+            return
+        }
+        guard !settings.design.shown.isEmpty, !locked else { return }
+        feed.refresh(settings.design)
+        popover.close()
+        settings.previewing = true
+        previewEnd = Timer.scheduledTimer(withTimeInterval: 10, repeats: false) { [weak self] _ in
+            self?.endPreview()
+        }
+        refresh()
+    }
+
+    func endPreview() {
+        previewEnd?.invalidate()
+        previewEnd = nil
+        settings.previewing = false
+        refresh()
+    }
+
+    @objc func refresh() {
+        guard locked || previewEnd != nil, !settings.design.shown.isEmpty,
+            let screen = NSScreen.screens.first, let space
+        else {
+            dismissPanels()
+            return
+        }
+        if settings.design.tint == .wallpaper { feed.refreshWallpaper() }
+        let active = settings.design.shown
+        for kind in Array(panels.keys) where !active.contains(where: { $0.kind == kind }) {
+            panels.removeValue(forKey: kind)?.orderOut(nil)
+        }
+        for tile in active {
+            let panel = panels[tile.kind] ?? TilePanel(tile: tile, settings: settings, feed: feed)
+            panels[tile.kind] = panel
+            panel.ignoresMouseEvents = !settings.clicks
+            panel.position(tile, screen: screen.frame)
+            if !panel.isVisible || !space.contains(panel) {
+                space.attach(panel)
+                panel.orderFrontRegardless()
+                guard space.contains(panel) else {
+                    dismissPanels()
+                    reportError()
+                    return
+                }
+            }
+        }
+    }
+
+    func dismissPanels() {
+        for panel in panels.values {
+            panel.orderOut(nil)
+            panel.contentView = nil
+        }
+        panels.removeAll()
+    }
+
+    func reportError() {
+        settings.unavailable = true
+        statusItem.button?.image = NSImage(
+            systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Locky unavailable")
+        statusItem.button?.toolTip = "Locky couldn’t attach to the lock screen on this macOS version."
+    }
+}
+
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+let delegate = AppDelegate()
+app.delegate = delegate
+app.run()

@@ -1,0 +1,373 @@
+import ImageIO
+import Network
+import SwiftUI
+
+struct Wallpaper {
+    var image: NSImage?
+    var color = Color(hex: 0x89dae1)
+
+    static func load(_ url: URL) -> Wallpaper {
+        guard url.isFileURL, let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+            let cg = CGImageSourceCreateThumbnailAtIndex(
+                source, 0,
+                [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceThumbnailMaxPixelSize: 2048,
+                ] as CFDictionary)
+        else { return Wallpaper() }
+        var result = Wallpaper(image: NSImage(cgImage: cg, size: .zero))
+        // Weight saturated midtones above gray highlights and dark shadows.
+        let sample = NSBitmapImageRep(cgImage: cg)
+        var buckets = Array(repeating: 0.0, count: 36)
+        for y in stride(from: 0, to: cg.height, by: max(1, cg.height / 28)) {
+            for x in stride(from: 0, to: cg.width, by: max(1, cg.width / 40)) {
+                guard let c = sample.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                buckets[Int(c.hueComponent * 36) % 36] += c.saturationComponent * c.brightnessComponent
+            }
+        }
+        if let i = buckets.indices.max(by: { buckets[$0] < buckets[$1] }), buckets[i] > 2 {
+            result.color = Color(hue: (Double(i) + 0.5) / 36, saturation: 0.52, brightness: 1)
+        }
+        return result
+    }
+}
+
+enum Providers {
+    // Only fixed command paths and arguments. Never read tokens or shell configuration.
+    static func run(_ paths: [String], _ args: [String]) -> Data? {
+        guard let path = paths.first(where: FileManager.default.isExecutableFile(atPath:)) else { return nil }
+        let task = Process()
+        let pipe = Pipe()
+        task.executableURL = URL(fileURLWithPath: path)
+        task.arguments = args
+        task.standardInput = FileHandle.nullDevice
+        task.standardOutput = pipe
+        task.standardError = FileHandle.nullDevice
+        var env = ProcessInfo.processInfo.environment
+        env["GH_PROMPT_DISABLED"] = "1"
+        env["GH_NO_UPDATE_NOTIFIER"] = "1"
+        env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+        task.environment = env
+        do { try task.run() } catch { return nil }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 12) {
+            if task.isRunning { task.terminate() }
+        }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        task.waitUntilExit()
+        return task.terminationStatus == 0 ? data : nil
+    }
+
+    static func json(_ data: Data?) -> [String: Any] {
+        guard let data else { return [:] }
+        return (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+    }
+
+    static func github(_ kinds: Set<WidgetKind>) -> [WidgetKind: Reading] {
+        let gh = ["/opt/homebrew/bin/gh", "/usr/local/bin/gh"]
+        var values = [WidgetKind: Reading]()
+        if !kinds.subtracting([.inbox]).isEmpty {
+            let query = """
+                query {viewer {contributionsCollection {contributionCalendar {totalContributions weeks {contributionDays {contributionCount}}}}
+                pullRequests(states:OPEN){totalCount}}
+                drafts:search(query:"is:pr is:open is:draft author:@me",type:ISSUE){issueCount}
+                direct:search(query:"is:pr is:open user-review-requested:@me",type:ISSUE){issueCount}
+                review:search(query:"is:pr is:open review-requested:@me",type:ISSUE){issueCount}}
+                """
+            typealias Dict = [String: Any]
+            let data = json(run(gh, ["api", "graphql", "-f", "query=" + query]))["data"] as? Dict
+            let viewer = data?["viewer"] as? Dict
+            if let stats = viewer?["contributionsCollection"] as? Dict,
+                let calendar = stats["contributionCalendar"] as? Dict,
+                let count = calendar["totalContributions"] as? Int, let weeks = calendar["weeks"] as? [Dict]
+            {
+                let dots = weeks.suffix(9).flatMap { week in
+                    (week["contributionDays"] as? [Dict] ?? []).map { $0["contributionCount"] as? Int ?? 0 }
+                }
+                values[.contributions] = Reading(count.formatted(), "Contributions", dots: dots)
+            }
+            if let count = (viewer?["pullRequests"] as? Dict)?["totalCount"] as? Int {
+                values[.pulls] = Reading(
+                    String(count), "Open PRs",
+                    extra: ((data?["drafts"] as? Dict)?["issueCount"] as? Int).map(String.init), label: "Draft PRs"
+                )
+            }
+            if let count = (data?["review"] as? Dict)?["issueCount"] as? Int {
+                values[.reviews] = Reading(
+                    String(count), "PRs to review",
+                    extra: ((data?["direct"] as? Dict)?["issueCount"] as? Int).map(String.init),
+                    label: "Direct requests")
+            }
+        }
+        if kinds.contains(.inbox),
+            let output = run(gh, ["api", "notifications?per_page=100", "--jq", "length"]),
+            let count = Int(
+                String(decoding: output, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
+        {
+            values[.inbox] = Reading(count == 100 ? "100+" : String(count), "GitHub unread")
+        }
+        for k in kinds where values[k] == nil { values[k] = Reading("Offline", "Check gh auth") }
+        if let inbox = values[.inbox], inbox.value != "Offline" {
+            values[.inbox]?.extra = Date().formatted(date: .omitted, time: .shortened)
+            values[.inbox]?.extraLabel = "Last checked"
+        }
+        return values.filter { kinds.contains($0.key) }
+    }
+
+    static func fetch(_ url: String) async -> [String: Any] {
+        guard let url = URL(string: url),
+            let (data, response) = try? await URLSession.shared.data(
+                for: URLRequest(url: url, timeoutInterval: 10)),
+            (response as? HTTPURLResponse)?.statusCode == 200
+        else { return [:] }
+        return json(data)
+    }
+
+    static func weather(_ city: City) async -> Reading {
+        let (_, lat, lon) = city.location
+        let address =
+            "https://api.open-meteo.com/v1/forecast?latitude=\(lat)&longitude=\(lon)&current=temperature_2m,weather_code,is_day"
+        var payload = await fetch(address)
+        if payload.isEmpty && !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(1))
+            payload = await fetch(address)
+        }
+        guard let current = payload["current"] as? [String: Any], let temp = current["temperature_2m"] as? Double,
+            let code = current["weather_code"] as? Int
+        else { return Reading("Offline", city.rawValue) }
+        let night = current["is_day"] as? Int == 0
+        let icon: String
+        switch code {
+        case 0: icon = night ? "moon.stars.fill" : "sun.max.fill"
+        case 1, 2: icon = night ? "cloud.moon.fill" : "cloud.sun.fill"
+        case 3: icon = "cloud.fill"
+        case 45, 48: icon = "cloud.fog.fill"
+        case 71...77, 85, 86: icon = "cloud.snow.fill"
+        case 95...99: icon = "cloud.bolt.rain.fill"
+        default: icon = "cloud.rain.fill"
+        }
+        return Reading("\(Int(temp.rounded()))°C", city.rawValue, icon: icon)
+    }
+
+    static func service(_ k: WidgetKind) async -> Reading {
+        switch k {
+        case .docker:
+            let socket = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
+                ".docker/run/docker.sock"
+            ).path
+            let paths = ["/opt/homebrew/bin/docker", "/usr/local/bin/docker"]
+            if let data = run(paths, ["--host", "unix://" + socket, "ps", "-q"]) {
+                return Reading(String(data.split(separator: 10).count), "Containers")
+            }
+        case .ollama:
+            if let models = await fetch("http://127.0.0.1:11434/api/ps")["models"] as? [[String: Any]] {
+                return Reading(String(models.count), "Ollama loaded")
+            }
+        case .tailscale:
+            if let state = json(
+                run(["/Applications/Tailscale.app/Contents/MacOS/Tailscale"], ["status", "--json"]))[
+                    "BackendState"] as? String
+            {
+                return Reading(state == "Running" ? "Online" : state, "Tailscale")
+            }
+        case .warp:
+            if let data = run(["/Applications/Cloudflare WARP.app/Contents/Resources/warp-cli"], ["status"]),
+                let first = String(decoding: data, as: UTF8.self).split(separator: "\n").first
+            {
+                if first.contains("Disconnected") { return Reading("Off", "WARP") }
+                if first.contains("Connected") { return Reading("On", "WARP") }
+                return Reading("Waiting", "WARP")
+            }
+        default: break
+        }
+        return Reading("Offline", k.title)
+    }
+
+    static func mac() -> [WidgetKind: Reading] {
+        var values = [WidgetKind: Reading]()
+        let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+        values[.running] = Reading(String(apps.count), "Open apps")
+        for k in WidgetKind.allCases {
+            guard let id = k.appID else { continue }
+            let date = apps.first { $0.bundleIdentifier == id }?.launchDate
+            values[k] = Reading(
+                date.map { Reading.duration(-$0.timeIntervalSinceNow) } ?? "Closed", k.title,
+                extra: date?.formatted(date: .omitted, time: .shortened), label: "Opened at")
+        }
+        if let b = Battery.read() {
+            values[.battery] = Reading(
+                "\(b.percent)%", b.status, Double(b.percent) / 100, icon: b.pluggedIn ? "bolt.fill" : nil)
+        } else {
+            values[.battery] = Reading("AC", "Power adapter")
+        }
+        var load = [Double](repeating: 0, count: 3)
+        if getloadavg(&load, 3) > 0 {
+            values[.load] = Reading(
+                String(format: "%.2f", load[0]), "1 min load",
+                min(1, load[0] / Double(ProcessInfo.processInfo.processorCount)))
+        }
+        let disk = URL(fileURLWithPath: "/")
+        if let cap = try? disk.resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityKey]),
+            let total = cap.volumeTotalCapacity, let free = cap.volumeAvailableCapacity, total > 0
+        {
+            values[.storage] = Reading(
+                "\(free/1_000_000_000) GB", "Disk free", Double(free) / Double(total),
+                extra: "\((total-free)/1_000_000_000) GB", label: "Disk used")
+        }
+        var vm = vm_statistics64()
+        var count = mach_msg_type_number_t(MemoryLayout.size(ofValue: vm) / MemoryLayout<integer_t>.size)
+        let host = mach_host_self()
+        defer { mach_port_deallocate(mach_task_self_, host) }
+        let status = withUnsafeMutablePointer(to: &vm) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                host_statistics64(host, HOST_VM_INFO64, $0, &count)
+            }
+        }
+        if status == KERN_SUCCESS {
+            let bytes = Double(vm.active_count + vm.wire_count) * Double(vm_kernel_page_size)
+            let ratio = min(1, bytes / Double(ProcessInfo.processInfo.physicalMemory))
+            values[.memory] = Reading("\(Int(ratio*100))%", "Active + wired", ratio)
+        }
+        return values
+    }
+}
+
+final class Feed: NSObject, ObservableObject {
+    @Published var values: [WidgetKind: Reading] = [:]
+    @Published var wallpaper = Wallpaper()
+    private var modified = [WidgetKind: Date]()
+    private var pending = Set<WidgetKind>()
+    private let network = NWPathMonitor()
+    private var enabled = Set<WidgetKind>()
+    private var city: City?
+    private var monitorStarted = false
+    private(set) var lastArt: URL?
+    @Published private(set) var loadingWallpaper = false
+    private var requestID = UUID()
+
+    // A previous selection may grant access to this file, but never decides which image to show.
+    static func currentImage(_ desktop: URL?, bookmark: Data?) -> URL? {
+        guard let desktop, desktop.isFileURL else { return nil }
+        var stale = false
+        if let bookmark,
+            let prior = try? URL(
+                resolvingBookmarkData: bookmark, options: [.withoutUI, .withoutMounting],
+                relativeTo: nil, bookmarkDataIsStale: &stale),
+            !stale, prior.standardizedFileURL == desktop.standardizedFileURL
+        {
+            return prior
+        }
+        return desktop
+    }
+
+    func refreshWallpaper(force: Bool = false) {
+        guard let screen = NSScreen.screens.first else { return }
+        let desktop = NSWorkspace.shared.desktopImageURL(for: screen)
+        let fill = NSWorkspace.shared.desktopImageOptions(for: screen)?[.fillColor] as? NSColor
+        let fallback = Wallpaper(
+            color: Color(nsColor: fill?.blended(withFraction: 0.32, of: .white) ?? .controlAccentColor))
+        let url = Self.currentImage(desktop, bookmark: UserDefaults.standard.data(forKey: "previewBookmark"))
+        if !force && lastArt == url && (loadingWallpaper || wallpaper.image != nil) { return }
+        let changed = lastArt != url
+        lastArt = url
+        let token = UUID()
+        requestID = token
+        guard let url else {
+            wallpaper = fallback
+            loadingWallpaper = false
+            return
+        }
+        if changed { wallpaper = fallback }
+        loadingWallpaper = true
+        Task { @MainActor [weak self] in
+            let result = await Task.detached(priority: .userInitiated) { Wallpaper.load(url) }.value
+            guard let self, self.requestID == token else { return }
+            self.wallpaper = result.image == nil ? fallback : result
+            self.loadingWallpaper = false
+        }
+    }
+
+    func start() {
+        if monitorStarted { return }
+        monitorStarted = true
+        network.pathUpdateHandler = { [weak self] path in
+            let label =
+                path.status != .satisfied
+                ? "Offline"
+                : path.usesInterfaceType(.wifi)
+                    ? "Wi-Fi" : path.usesInterfaceType(.wiredEthernet) ? "Ethernet" : "Online"
+            self?.values[.network] = Reading(label, "Network")
+        }
+        network.start(queue: .main)
+        for name in ["com.spotify.client.PlaybackStateChanged", "com.apple.Music.playerInfo"] {
+            DistributedNotificationCenter.default().addObserver(
+                self, selector: #selector(track(_:)), name: .init(name), object: nil)
+        }
+    }
+
+    @objc func track(_ n: Notification) {
+        guard enabled.contains(.music) else { return }
+        let spotify = n.name.rawValue.contains("spotify")
+        let playing = n.userInfo?["Player State"] as? String == "Playing"
+        let title = n.userInfo?["Name"] as? String
+        values[.music] = Reading(
+            playing ? String((title ?? "Playing").prefix(60)) : "Paused", spotify ? "Spotify" : "Music", long: true
+        )
+    }
+
+    func refresh(_ design: Design, force: Bool = false) {
+        enabled = Set(design.shown.map(\.kind))
+        if city != design.city {
+            city = design.city
+            values[.weather] = nil
+            modified[.weather] = nil
+        }
+        var next = values
+        next.merge(Providers.mac()) { _, new in new }
+        let player = next[.music]?.caption == "Music" ? "com.apple.Music" : "com.spotify.client"
+        if !enabled.contains(.music) || next[.music] == nil
+            || !NSWorkspace.shared.runningApplications.contains(where: { player == $0.bundleIdentifier })
+        {
+            next[.music] = Reading("Idle", "Now playing")
+        }
+        if values != next { values = next }
+        func due(_ k: WidgetKind, _ seconds: Double) -> Bool {
+            enabled.contains(k) && !pending.contains(k)
+                && (force || -(modified[k] ?? .distantPast).timeIntervalSinceNow >= seconds)
+        }
+        let gh = Set(enabled.filter { $0.section == .github && due($0, 300) })
+        if !gh.isEmpty { request(gh) { Providers.github(gh) } }
+        for kind in [WidgetKind.docker, .ollama, .tailscale, .warp] where due(kind, 60) {
+            request([kind]) { [kind] in
+                var value = await Providers.service(kind)
+                value.extra = Date().formatted(date: .omitted, time: .shortened)
+                value.extraLabel = "Last checked"
+                return [kind: value]
+            }
+        }
+        if due(.weather, values[.weather]?.value == "Offline" ? 90 : 1200) {
+            let location = design.city
+            request([.weather], forCity: location) { [.weather: await Providers.weather(location)] }
+        }
+    }
+
+    private func request(
+        _ kinds: Set<WidgetKind>, forCity: City? = nil,
+        fetch: @escaping () async -> [WidgetKind: Reading]
+    ) {
+        pending.formUnion(kinds)
+        Task { @MainActor [weak self] in
+            let results = await Task.detached(priority: .utility) { await fetch() }.value
+            guard let self else { return }
+            self.pending.subtract(kinds)
+            if let forCity, let current = self.city, forCity != current {
+                if self.enabled.contains(.weather) {
+                    self.request([.weather], forCity: current) { [.weather: await Providers.weather(current)] }
+                }
+                return
+            }
+            for key in kinds { self.modified[key] = Date() }
+            self.values.merge(results) { _, new in new }
+        }
+    }
+}
