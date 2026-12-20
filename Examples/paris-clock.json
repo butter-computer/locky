@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "paris-clock",
+  "title": "Paris time",
+  "symbol": "clock.fill",
+  "color": "#FFC869",
+  "type": "clock",
+  "timeZone": "Europe/Paris",
+  "caption": "Paris"
+}

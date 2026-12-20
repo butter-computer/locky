@@ -117,7 +117,7 @@ struct Design: Codable, Equatable {
     var event = "New year"
     var target = Calendar.current.dateInterval(of: .year, for: Date())?.end ?? Date()
     var focusEnd: Date?
-    var shown: [Tile] { tiles.filter(\.shown) }
+    var shown: [Tile] { tiles.filter { $0.shown && $0.kind.available } }
     func tile(_ kind: WidgetKind) -> Tile? { tiles.first { $0.kind == kind } }
 
     // A stacked tile computes its height from width. Validate *all* widths before

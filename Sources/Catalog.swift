@@ -54,15 +54,15 @@ enum SectionKind: String, CaseIterable {
     case personal = "Daily"
     case github = "GitHub"
     case apps = "Apps"
+    case custom = "Custom"
 }
 
-enum WidgetKind: String, CaseIterable, Identifiable, Codable {
+enum BuiltinWidget: String, CaseIterable {
     case battery, weather, clock, week, year, day, month, ny, tokyo, sf, local, countdown, focus, note
     case contributions, pulls, reviews, inbox
     case memory, load, storage, uptime, running, network
     case music, docker, ollama, tailscale, warp, slack, linear, claude, codex, steps
 
-    var id: Self { self }
     var details: (SectionKind, String, String, String, Int) {
         switch self {
         case .battery: (.mac, "Battery", "laptopcomputer", "Charge and power source", 0x78efb1)
@@ -100,6 +100,95 @@ enum WidgetKind: String, CaseIterable, Identifiable, Codable {
         case .claude: (.apps, "Claude", "sun.max.fill", "App session length", 0xffae92)
         case .codex: (.apps, "Codex", "chevron.left.forwardslash.chevron.right", "App session length", 0x94ceff)
         case .steps: (.personal, "Steps", "figure.walk", "Sample · no health data", 0xff819c)
+        }
+    }
+}
+
+enum WidgetKind: Hashable, Identifiable, Codable, RawRepresentable {
+    case builtin(BuiltinWidget)
+    case custom(String)
+    var id: Self { self }
+    static let allCases = BuiltinWidget.allCases.map(Self.builtin)
+
+    static let battery = Self.builtin(.battery)
+    static let weather = Self.builtin(.weather)
+    static let clock = Self.builtin(.clock)
+    static let week = Self.builtin(.week)
+    static let year = Self.builtin(.year)
+    static let day = Self.builtin(.day)
+    static let month = Self.builtin(.month)
+    static let ny = Self.builtin(.ny)
+    static let tokyo = Self.builtin(.tokyo)
+    static let sf = Self.builtin(.sf)
+    static let local = Self.builtin(.local)
+    static let countdown = Self.builtin(.countdown)
+    static let focus = Self.builtin(.focus)
+    static let note = Self.builtin(.note)
+    static let contributions = Self.builtin(.contributions)
+    static let pulls = Self.builtin(.pulls)
+    static let reviews = Self.builtin(.reviews)
+    static let inbox = Self.builtin(.inbox)
+    static let memory = Self.builtin(.memory)
+    static let load = Self.builtin(.load)
+    static let storage = Self.builtin(.storage)
+    static let uptime = Self.builtin(.uptime)
+    static let running = Self.builtin(.running)
+    static let network = Self.builtin(.network)
+    static let music = Self.builtin(.music)
+    static let docker = Self.builtin(.docker)
+    static let ollama = Self.builtin(.ollama)
+    static let tailscale = Self.builtin(.tailscale)
+    static let warp = Self.builtin(.warp)
+    static let slack = Self.builtin(.slack)
+    static let linear = Self.builtin(.linear)
+    static let claude = Self.builtin(.claude)
+    static let codex = Self.builtin(.codex)
+    static let steps = Self.builtin(.steps)
+
+    init?(rawValue: String) {
+        if let kind = BuiltinWidget(rawValue: rawValue) {
+            self = .builtin(kind)
+            return
+        }
+        guard rawValue.hasPrefix("custom:") else { return nil }
+        let id = String(rawValue.dropFirst(7))
+        guard CustomWidget.validID(id) else { return nil }
+        self = .custom(id)
+    }
+    var rawValue: String {
+        switch self {
+        case .builtin(let kind): kind.rawValue
+        case .custom(let id): "custom:" + id
+        }
+    }
+
+    // Preserve the original single-string representation in design.v1.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        guard let kind = Self(rawValue: try container.decode(String.self)) else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown widget ID")
+        }
+        self = kind
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+
+    var available: Bool {
+        if case .custom(let id) = self { return WidgetLibrary.current.widgets[id] != nil }
+        return true
+    }
+
+    var details: (SectionKind, String, String, String, Int) {
+        switch self {
+        case .builtin(let kind): return kind.details
+        case .custom(let id):
+            guard let widget = WidgetLibrary.current.widgets[id] else {
+                return (.custom, id, "exclamationmark.triangle", "Widget file unavailable", 0xffcc72)
+            }
+            return (.custom, widget.title, widget.symbol, widget.caption, widget.accent)
         }
     }
     var section: SectionKind { details.0 }
@@ -153,6 +242,9 @@ struct Reading: Equatable {
     static func read(_ kind: WidgetKind, at date: Date, design: Design, data: [WidgetKind: Reading]) -> Reading {
         let cal = Calendar.current
         switch kind {
+        case .custom(let id):
+            return WidgetLibrary.current.widgets[id]?.reading(at: date)
+                ?? Reading("Unavailable", "Check widget file")
         case .clock, .ny, .sf, .tokyo, .local:
             let cities: [WidgetKind: City] = [.clock: design.zone, .ny: .ny, .sf: .sf, .tokyo: .tokyo]
             let city = cities[kind]

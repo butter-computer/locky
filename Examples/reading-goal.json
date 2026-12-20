@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "reading-goal",
+  "title": "Reading goal",
+  "symbol": "book.fill",
+  "color": "#83DBFF",
+  "type": "text",
+  "value": "6 of 10",
+  "caption": "Books this year",
+  "progress": 0.6,
+  "detail": "4 left",
+  "detailCaption": "Annual goal"
+}

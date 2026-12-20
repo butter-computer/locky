@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "launch-day",
+  "title": "Launch countdown",
+  "symbol": "flag.fill",
+  "color": "#FF8697",
+  "type": "countdown",
+  "target": "2030-01-01T00:00:00Z",
+  "caption": "Until launch"
+}
