@@ -7,7 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     var editor: NSWindow?
     var refreshTimer: Timer?
     var editorWasOpen = false
-    let space = LockSpace()
+    lazy var space = LockSpace()
     var statusItem: NSStatusItem!
     let popover = NSPopover()
     var previewEnd: Timer?
@@ -37,6 +37,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 return
             }
         #endif
+        if !testing, let previous = UserDefaults.standard.persistentDomain(forName: "local.nihal.LockWidgets") {
+            WidgetSettings.migrate(previous, to: .standard)
+        }
         feed.start()
         feed.refresh(settings.design)
         refreshTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in

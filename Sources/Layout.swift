@@ -154,6 +154,18 @@ final class WidgetSettings: ObservableObject {
     var onChange: (() -> Void)?
     var onMenuResize: (() -> Void)?
 
+    static func migrate(_ previous: [String: Any], to defaults: UserDefaults) {
+        guard !defaults.bool(forKey: "migratedFromLockWidgets") else { return }
+        let keys = [
+            "design.v1", "enabledWidgets", "animateWidgets", "interactiveWidgets",
+            "showWallpaper", "previewBookmark",
+        ]
+        for key in keys where defaults.object(forKey: key) == nil {
+            if let value = previous[key] { defaults.set(value, forKey: key) }
+        }
+        defaults.set(true, forKey: "migratedFromLockWidgets")
+    }
+
     init(defaults: UserDefaults) {
         self.defaults = defaults
         motion = defaults.object(forKey: "animateWidgets") as? Bool ?? true

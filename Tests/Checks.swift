@@ -13,7 +13,13 @@ func checkLayout() {
     let suite = "com.buttercomputer.Locky.Model." + UUID().uuidString
     let prefs = UserDefaults(suiteName: suite)!
     defer { prefs.removePersistentDomain(forName: suite) }
-    prefs.set(["year", "battery"], forKey: "enabledWidgets")
+    prefs.set(false, forKey: "showWallpaper")
+    WidgetSettings.migrate(
+        ["enabledWidgets": ["year", "battery"], "showWallpaper": true, "unrelated": true], to: prefs)
+    WidgetSettings.migrate(["design.v1": Data()], to: prefs)
+    check(
+        !prefs.bool(forKey: "showWallpaper") && prefs.object(forKey: "unrelated") == nil
+            && prefs.data(forKey: "design.v1") == nil, "selective one-time migration")
     let s = WidgetSettings(defaults: prefs)
     check(s.design.shown.map(\.kind) == [.battery, .year], "migration")
     for k in WidgetKind.allCases where s.design.tile(k) == nil { s.pin(k) }
