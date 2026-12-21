@@ -20,7 +20,7 @@ The app ships with six editable starters. In addition to Breeze, choose one of t
 | afterglow | Uses Open-Meteo city sunrise and sunset predictions, refreshed hourly. Shows the next event in local time for that city. | Tap to cycle Tokyo, San Francisco and Mumbai. Use stacked mode to see both events. |
 | swell | Reads modeled waves off Honolulu, Cascais and Sydney from Open-Meteo Marine every 30 minutes. | Tap the left side to switch coasts or the boat to toggle meters and feet. Stacked mode adds direction. |
 | pressing | Displays the Apple Music US top ten, refreshed hourly. The record and bars are decorative. There is no audio playback. | Tap the record for the previous rank or the title for the next. Stacked mode adds arrow controls. |
-| miso | Shows your Mac’s local clock and an animated pixel cat with a daytime or nighttime sky. No network requests. | Tap the cat for hearts, or tap the time to switch between 12 and 24 hours. |
+| miso | Shows your Mac’s local clock and a pixel cat that blinks, waves and swishes its tail. No network requests. | Tap the cat for a hop and hearts, or tap the time to switch between 12 and 24 hours. |
 
 For example, use these commands to try Miso. Skip install if the widget is already in your catalog.
 
@@ -32,6 +32,19 @@ WORK=$(mktemp -d)
 "$LOCKY" widgets render "$WORK/miso.json" "$WORK/pet.png" --stacked --tap 0.5,0.75
 "$LOCKY" widgets install "$WORK/miso.json"
 ```
+
+### Animate a widget
+
+For an editable canvas animation, start with Miso above. Its widget.js draws the scene on a timer and changes the pose using elapsed time. The timer is independent of API refreshes and pointer events. For a simple breathing effect on an element with class "orb", add this to style.css.
+
+```css
+@keyframes breathe { 50% { transform: translateY(-3px) scale(1.04) } }
+html[data-motion=on] .orb { animation: breathe 2.4s ease-in-out infinite }
+```
+
+For JavaScript animations, draw a still frame on startup. Use one loop, stop it when Locky.motion is false and restart it when motion returns. Repeated locky:update events must not accumulate timers. Keep timekeeping and data refreshes independent of motion.
+
+A PNG captures one frame. To watch the animation, pin the widget and open **Edit Layout**. Both the canvas and the inspector follow **Animations** and macOS Reduce Motion. Use **Try clicks** to test tap reactions, or **… → Try Widgets for 10 Seconds** to check the full-size preview without locking.
 
 ## Build a live widget in five minutes
 

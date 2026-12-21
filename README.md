@@ -45,11 +45,17 @@ The [custom widget guide](docs/custom-widgets.md) is also under **… → Custom
 | --- | --- | --- |
 | [Orbit](Examples/orbit) | Cycle ISS altitude, speed and coordinates | [Where the ISS at](https://wheretheiss.at/w/developer) |
 | [Swell](Examples/swell) | Switch coasts on the left or change units on the boat | [Open-Meteo Marine](https://open-meteo.com/en/docs/marine-weather-api) |
-| [Miso](Examples/miso) | Pet the cat or switch the clock between 12 and 24 hours | Local clock |
+| [Miso](Examples/miso) | Pet the cat for a hop and hearts, or tap the clock to change formats | Local clock |
 | [Afterglow](Examples/afterglow) | Switch city to see the next sunrise or sunset | [Open-Meteo](https://open-meteo.com/en/docs) |
 | [Pressing](Examples/pressing) | Move back on the record or forward on the title | [Apple Music US chart](https://rss.marketingtools.apple.com/) |
 
 Use `widgets init DIR NAME` to copy any starter into a new directory. The [walkthrough](docs/custom-widgets.md#try-the-collection) covers rendering and installation.
+
+### Animated widgets
+
+<img width="222" alt="Miso swishing its tail, waving and reacting to a tap in Locky’s live preview" src="docs/images/miso.gif">
+
+Run `"$HOME/Applications/Locky.app/Contents/MacOS/Locky" widgets init my-cat miso` to get the editable animation source. See the [animation guide](docs/custom-widgets.md#animate-a-widget) for CSS and canvas examples. Motion is visible in **Edit Layout** and the inspector, and respects **Animations** and Reduce Motion.
 
 ## First layout
 
