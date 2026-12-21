@@ -2,7 +2,9 @@
 
 Open Locky in the menu bar and click **Agent** beside **Edit Layout**. Paste the copied prompt into a coding agent on this Mac, then describe the widget you want. Try “Show London weather as a mint sparkline. Let me tap between wind, humidity and temperature. Animate the live indicator.”
 
-The agent uses the installed app to build, check and install one JSON file. No repository, signing identity, restart or rebuild is required. Open **View All → Custom** (or **Choose Widgets → Custom** with no pins) and click **+**. Use **Edit Layout** to place the widget and **Try clicks** to test it while unlocked.
+The agent uses the installed app to build, check and install one JSON file. No repository, signing identity, restart or rebuild is required. Open **View All → Personal** (or **Choose Widgets → Personal** with no pins) and click **+**. Use **Edit Layout** to place the widget and **Try clicks** to test it while unlocked.
+
+**Personal** shows widgets you or your agent created, including edits to a starter under its original ID. **Custom** shows all installed widgets, including unchanged copies of the six bundled starters. Both filters work in the menu bar and the editor.
 
 Choose **version 2** for your own layout, CSS animations, JavaScript interactions, charts or live APIs. Choose **version 1** for a native text, progress, clock or countdown face that follows Locky’s theme.
 

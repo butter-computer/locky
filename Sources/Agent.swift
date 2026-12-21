@@ -24,7 +24,7 @@ enum AgentPrompt {
         "$LOCKY" widgets install "$FILE"
         "$LOCKY" widgets list
 
-        Use --replace only if I asked to update that ID. Verify installation and tell me the controls, data sources, refresh intervals and how to pin via Locky → View All → Custom → +. Anyone can see and click a visible widget. Leave pinning to me, keep my Mac unlocked and leave Locky and my preferences unchanged.
+        Use --replace only if I asked to update that ID. Verify installation and tell me the controls, data sources, refresh intervals and how to pin via Locky → View All → Personal → +. Anyone can see and click a visible widget. Leave pinning to me, keep my Mac unlocked and leave Locky and my preferences unchanged.
         """
 
     @discardableResult static func copy(to board: NSPasteboard) -> Bool {

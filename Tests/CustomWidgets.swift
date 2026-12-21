@@ -81,5 +81,44 @@ func checkCustomWidgets() throws {
     settings.remove(kind)
     check(
         settings.design.tile(kind) == nil && library.scan().widgets.count == 3, "unpin preserves installed files")
+    try checkPersonalFilter(in: library, root: root)
     print("Custom widgets passed: examples, install, pinning, updates, click details, validation and recovery")
+}
+
+private func checkPersonalFilter(in library: WidgetLibrary, root: URL) throws {
+    let personal = CatalogFilter.personal
+    let custom = CatalogFilter.section(.custom)
+    let native = personal.widgets()
+    check(native.count == 3 && native == custom.widgets(), "native user files are personal")
+    check(personal.widgets(matching: "  Reading GOAL ") == [.custom("reading-goal")], "personal search")
+    for name in WidgetStarters.names {
+        let output = root.appendingPathComponent(name + ".json")
+        _ = try WebTools.pack(URL(fileURLWithPath: "Examples/" + name.lowercased()), to: output)
+        let result = try WidgetCommand.execute(["install", output.path], library: library)
+        check(result.contains("View All → Custom"), "starter pin instructions")
+    }
+    library.reload()
+    check(personal.widgets() == native, "exclude all bundled starters")
+    check(custom.widgets().count == 3 + WidgetStarters.names.count, "Custom includes all installed widgets")
+    check(CatalogFilter.all.widgets().count == custom.widgets().count + WidgetKind.allCases.count, "All unchanged")
+    check(CatalogFilter.section(.daily).widgets().contains(.weather), "Daily is independent of Personal")
+    check(personal.widgets(matching: "Breeze").isEmpty, "search cannot bypass Personal")
+    let original = root.appendingPathComponent("Breeze.json")
+    let edited = root.appendingPathComponent("edited.json")
+    var fields = try JSONSerialization.jsonObject(with: Data(contentsOf: original)) as! [String: Any]
+    try JSONSerialization.data(withJSONObject: fields).write(to: edited)
+    _ = try library.install(edited, replace: true)
+    library.reload()
+    check(personal.widgets() == native, "ignore formatting-only changes")
+    fields["css"] = "main { color: gold }"
+    try JSONSerialization.data(withJSONObject: fields).write(to: edited)
+    let result = try WidgetCommand.execute(["install", edited.path, "--replace"], library: library)
+    check(result.contains("View All → Personal"), "edited starter pin instructions")
+    library.reload()
+    check(personal.widgets(matching: "Breeze") == [.custom("breeze")], "same-ID edits are personal")
+    _ = try library.install(original, replace: true)
+    _ = try library.install(URL(fileURLWithPath: "Tests/Fixtures/interactive.json"), replace: false)
+    library.reload()
+    check(personal.widgets() == [.custom("interactive")] + native, "restored starter and new web widget")
+    print("Personal filter passed for native and web files, all bundled starters, search, edits and restoration")
 }

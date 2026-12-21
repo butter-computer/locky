@@ -27,7 +27,7 @@ Upgrading from **LockWidgets** automatically imports your layout and preferences
 
 ## Create widgets with an agent
 
-Click **Agent** beside **Edit Layout** and paste the copied prompt into a coding agent on your Mac. Try “Build a weather card with a ten-hour chart. Let me switch between temperature, wind and humidity.” Pin the result in **View All → Custom** and use **Edit Layout → Try clicks** to explore it.
+Click **Agent** beside **Edit Layout** and paste the copied prompt into a coding agent on your Mac. Try “Build a weather card with a ten-hour chart. Let me switch between temperature, wind and humidity.” Pin the result in **View All → Personal** and use **Edit Layout → Try clicks** to explore it. **Personal** shows widgets you or an agent created, including modified starters. **Custom** also includes unmodified starters you installed.
 
 <img width="240" alt="Breeze wide showing London's temperature and forecast" src="docs/images/breeze.png"> <img width="240" alt="Breeze stacked with the Wind tab selected" src="docs/images/breeze-stacked.png">
 
