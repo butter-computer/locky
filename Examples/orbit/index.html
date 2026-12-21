@@ -2,6 +2,8 @@
   <div class="sky"></div>
   <div class="earth"><div class="mesh"></div></div>
   <div class="track"></div>
+  <div class="meteor"></div>
+  <div class="signal"><i></i><i></i></div>
   <svg class="iss" viewBox="0 0 100 66" aria-label="Space station">
     <defs>
       <pattern id="cells" width="3" height="4" patternUnits="userSpaceOnUse">
@@ -20,6 +22,18 @@
     <path stroke="white" stroke-width="4" d="M46 18v31M31 20v26M63 20v26M38 32h24" />
     <rect x="43" y="30" width="14" height="8" rx="2" fill="#e4fbff" />
   </svg>
+  <div class="atlas" aria-label="ISS ground position">
+    <svg viewBox="0 0 360 180" preserveAspectRatio="none">
+      <path
+        fill="#377793"
+        stroke="#73cdd5"
+        stroke-width="1.2"
+        d="M12 24l30-5 25 5 27-7 26 18-24 10-12 11-7-3-4 13 16 10-6 3-18-12-12-15-13-19-24 3zM98 77l22 3 26 15-13 19-19 31-8-23 1-17-8-6-7-17zM121 12l34 1-17 19-8-4zM164 61l10-8 26 1 13 18 17 6-10 14-1 20-20 15-6-21-5-19-18-2-7-9zM170 52l15-14 10-13 15 3 33-10 57 5 19-5 39 10-11 10-18-3-15 16-7-3-7 17-18 3 7 18-11-7-7-13-12 16-11-20-12-3-8 13-17-14-15-11-13 2-6 6zM293 112l19-9 12 3 7-2 5 17-9 9-15-8-18 3zM342 135l9-8-4 10zM282 90l13 6 10-9 5 5-12 7-13-3z"
+      />
+      <path d="M0 90H360M180 0V180" stroke="#a3e4ff55" stroke-dasharray="4 5" />
+    </svg>
+    <div class="target"></div>
+  </div>
   <header><i></i> ISS <span></span></header>
   <section><strong>—</strong><b></b><small>ALTITUDE</small></section>
   <footer><em></em><em></em></footer>

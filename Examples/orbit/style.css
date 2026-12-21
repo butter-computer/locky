@@ -31,7 +31,7 @@ html[data-pressed='on'] main {
 }
 .mesh {
   position: absolute;
-  inset: 0;
+  inset: -32px;
   background:
     repeating-radial-gradient(
       ellipse 19px 65px at 40% 48%,
@@ -55,11 +55,11 @@ html[data-pressed='on'] main {
 .iss {
   position: absolute;
   width: 53px;
-  left: 25px;
-  top: 13px;
+  left: 19px;
+  top: 16px;
   transform: rotate(-24deg);
   filter: drop-shadow(1px 3px 4px #001136);
-  animation: drift 6s ease-in-out infinite;
+  animation: drift 4.5s ease-in-out infinite;
 }
 header,
 section {
@@ -153,11 +153,163 @@ html[data-layout='stacked'] footer {
 }
 @keyframes drift {
   50% {
-    transform: translate(6px, -4px) rotate(-19deg);
+    transform: translate(8px, -5px) rotate(-12deg);
   }
 }
 @keyframes ping {
   50% {
     opacity: 0.48;
+  }
+}
+.mesh {
+  animation: turn 12s ease-in-out infinite;
+}
+.sky {
+  animation: glimmer 4s ease-in-out infinite;
+}
+.meteor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 29px;
+  height: 1.5px;
+  background: linear-gradient(90deg, #d4ffff, transparent);
+  border-radius: 100%;
+  animation: meteor 5.2s ease-in infinite;
+}
+.signal {
+  position: absolute;
+  left: 41px;
+  top: 38px;
+}
+.signal i {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  box-shadow: none;
+  color: #90fdff;
+  background: none;
+  border: 1px solid;
+  animation: radio 2.3s ease-out infinite;
+}
+.signal i + i {
+  animation-delay: -1.15s;
+}
+html[data-layout='stacked'] .signal {
+  left: 47px;
+  top: 85px;
+}
+.atlas {
+  position: absolute;
+  overflow: hidden;
+  left: 9px;
+  top: 22px;
+  width: 76px;
+  height: 38px;
+  border-radius: 6px;
+  border: 1px solid #56c9f566;
+  background:
+    repeating-linear-gradient(0deg, #74ddff1a 0 0.5px, transparent 0.5px 8px),
+    repeating-linear-gradient(90deg, #74ddff1a 0 0.5px, transparent 0.5px 8px), #06213b;
+  display: none;
+}
+.atlas svg {
+  width: 100%;
+  height: 100%;
+}
+.target {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  transform: translate(-50%, -50%);
+  background: #ffe390;
+  box-shadow: 0 0 5px #ff951c;
+  border-radius: 50%;
+}
+.target:after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 100%;
+  border: 1px solid #ffdf74;
+  animation: radio 1.8s ease-out infinite;
+}
+.earth,
+.iss,
+.signal,
+.track {
+  transition: opacity 0.2s ease-out;
+}
+.mapping .earth {
+  opacity: 0.16;
+}
+html[data-layout='stacked'] .mapping section {
+  top: 6px;
+  right: 14px;
+}
+html[data-layout='stacked'] .mapping strong {
+  font-size: 18px !important;
+}
+html[data-layout='stacked'] .mapping small {
+  font-size: 8px;
+}
+html[data-layout='stacked'] .mapping .atlas {
+  top: 48px;
+  left: 18px;
+  width: 156px;
+  height: 77px;
+  transform: none;
+}
+@keyframes turn {
+  50% {
+    transform: translateX(18px) rotate(18deg);
+  }
+}
+@keyframes glimmer {
+  50% {
+    transform: translate(4px, -2px);
+    opacity: 0.9;
+  }
+}
+@keyframes meteor {
+  0%,
+  65% {
+    transform: translate(140px, -12px) rotate(-32deg);
+    opacity: 0;
+  }
+  69% {
+    opacity: 0.9;
+  }
+  84%,
+  100% {
+    transform: translate(0, 70px) rotate(-32deg);
+    opacity: 0;
+  }
+}
+@keyframes radio {
+  from {
+    transform: scale(0.7);
+    opacity: 1;
+  }
+  to {
+    transform: scale(2.45);
+    opacity: 0;
+  }
+}
+.mapping :is(.iss, .track, .signal) {
+  display: none;
+}
+.mapping .atlas {
+  display: block;
+}
+html[data-motion='on'] .mapping .atlas {
+  animation: focusMap 0.25s ease-out;
+}
+@keyframes focusMap {
+  from {
+    scale: 0.95;
+    filter: brightness(1.7);
   }
 }

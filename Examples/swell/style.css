@@ -3,7 +3,7 @@ main {
   border-radius: 18px;
   height: 100%;
   overflow: hidden;
-  background: linear-gradient(#62d8f5, #ccf6ed 75%, #138bc5 77%);
+  background: linear-gradient(var(--sky, #62d8f5), var(--horizon, #ccf6ed) 75%, #138bc5 77%);
   color: #063b63;
   transition: transform 0.13s ease-out;
 }
@@ -98,19 +98,102 @@ html[data-layout='stacked'] svg {
   bottom: 10px;
 }
 html[data-layout='stacked'] main {
-  background: linear-gradient(#61cffb, #d9fae8 78%, #0b3683 80%);
+  background: linear-gradient(var(--sky, #61cffb), var(--horizon, #d9fae8) 78%, #0b3683 80%);
 }
 @keyframes rock {
   0%,
   100% {
-    transform: translateY(1px) rotate(4deg);
+    transform: translate(4px, 2px) rotate(5deg);
   }
   50% {
-    transform: translateY(-3px) rotate(-5deg);
+    transform: translate(-4px, -3px) rotate(-6deg);
   }
 }
 @keyframes flow {
   to {
     transform: translateX(-80px);
+  }
+}
+
+main[data-coast='1'] {
+  --sky: #ffbd8c;
+  --horizon: #fff1d2;
+}
+main[data-coast='2'] {
+  --sky: #afa6ff;
+  --horizon: #ffdddc;
+}
+#gulls {
+  animation: glide 5.5s ease-in-out infinite alternate;
+}
+#flag {
+  transform-origin: 142px 18px;
+  animation: flutter 0.54s ease-in-out infinite alternate;
+}
+#dolphin {
+  animation: leap 5.2s linear infinite;
+}
+#spray {
+  transform-origin: 110px 61px;
+  animation: splash 5.2s linear infinite;
+}
+@keyframes leap {
+  0%,
+  28%,
+  100% {
+    transform: translate(78px, 79px) rotate(-67deg);
+  }
+  6% {
+    transform: translate(83px, 46px) rotate(-57deg);
+  }
+  10% {
+    transform: translate(90px, 35px) rotate(-32deg);
+  }
+  13% {
+    transform: translate(96px, 32px) rotate(0deg);
+  }
+  16% {
+    transform: translate(102px, 35px) rotate(32deg);
+  }
+  20% {
+    transform: translate(109px, 46px) rotate(60deg);
+  }
+  26%,
+  27% {
+    transform: translate(114px, 84px) rotate(78deg);
+  }
+}
+@keyframes splash {
+  0%,
+  21%,
+  34%,
+  100% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  24% {
+    opacity: 1;
+    transform: scale(0.82);
+  }
+  28% {
+    opacity: 0.88;
+    transform: scale(1.24);
+  }
+  33% {
+    opacity: 0;
+    transform: translateY(9px) scale(1.45);
+  }
+}
+@keyframes glide {
+  50% {
+    transform: translate(-8px, -6px);
+  }
+  100% {
+    transform: translate(-15px, 2px);
+  }
+}
+@keyframes flutter {
+  to {
+    transform: scaleX(0.73) skewY(13deg);
   }
 }

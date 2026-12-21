@@ -1,20 +1,70 @@
 <main>
   <header><i></i>London <small id="status"></small></header>
   <button id="change" aria-label="Switch weather reading">
-    <strong id="reading">—</strong>
-    <span id="unit"></span>
+    <strong id="reading">—</strong><span id="unit"></span>
     <span id="metric">Temperature</span>
   </button>
-  <svg viewBox="0 0 64 38" aria-hidden="true">
+  <svg class="scene" viewBox="0 0 72 42" aria-hidden="true">
+    <g class="heat">
+      <g class="rays" stroke="#ffe684" stroke-linecap="round" stroke-width="2.5">
+        <path d="M40 2v4m0 22v4M25 17h4m22 0h4M29 6l3 3m16 16 3 3M29 28l3-3M48 9l3-3" />
+      </g>
+      <circle cx="40" cy="17" r="8" fill="#ffcf64" />
+      <path
+        class="cloud"
+        d="M13 34a5 5 0 0 1 0-10 9 9 0 0 1 17-1 6 6 0 0 1 8 3 4 4 0 0 1-1 8Z"
+        fill="#dbfff8"
+      />
+    </g>
+    <g class="wind">
+      <path d="M35 40l1-22h2l1 22" fill="#b8edda" />
+      <path class="rotor" d="M37 18Q30 12 37 1V18Q46 15 52 27L37 18Q35 27 22 27Z" fill="#effff3" />
+      <circle cx="37" cy="18" r="2" fill="#76c8a3" />
+    </g>
+    <g class="rain">
+      <path d="M20 21a6 6 0 0 1 0-12 10 10 0 0 1 18-1 7 7 0 0 1 10 3 5 5 0 0 1-1 10Z" fill="#cfecff" />
+      <g stroke="#77dcff" stroke-width="2.5" stroke-linecap="round">
+        <path d="M24 23l-2 5" />
+        <path d="M34 23l-2 5" />
+        <path d="M44 23l-2 5" />
+      </g>
+    </g>
+  </svg>
+  <svg class="chart" viewBox="0 0 64 38" preserveAspectRatio="none" aria-label="Hourly forecast">
     <defs>
       <linearGradient id="wash" x1="0" x2="0" y1="0" y2="1">
-        <stop stop-color="#99fbc7" stop-opacity=".5"/>
-        <stop offset="1" stop-color="#99fbc7" stop-opacity="0"/>
+        <stop stop-color="currentColor" stop-opacity=".5" />
+        <stop offset="1" stop-color="currentColor" stop-opacity="0" />
       </linearGradient>
     </defs>
-    <path id="area" fill="url(#wash)"/>
-    <path id="line" stroke="#9ef8c8" fill="none" stroke-width="1.8" stroke-linejoin="round"/>
-    <circle id="now" fill="#efffe7" r="2.6" opacity="0"/>
+    <path id="area" fill="url(#wash)" />
+    <path
+      id="line"
+      stroke="currentColor"
+      fill="none"
+      stroke-width="2"
+      stroke-linejoin="round"
+      vector-effect="non-scaling-stroke"
+    />
+    <path
+      id="trace"
+      stroke="#fff"
+      pathLength="100"
+      stroke-dasharray="9 91"
+      stroke-linecap="round"
+      fill="none"
+      stroke-width="2"
+      vector-effect="non-scaling-stroke"
+    />
+    <path id="guide" stroke="currentColor" stroke-width=".6" stroke-dasharray="2 2" />
+    <ellipse
+      id="point"
+      fill="white"
+      stroke="#b6ffdc55"
+      stroke-width="5"
+      paint-order="stroke"
+      vector-effect="non-scaling-stroke"
+    />
   </svg>
   <nav><button>Temp</button><button>Wind</button><button>RH</button></nav>
 </main>

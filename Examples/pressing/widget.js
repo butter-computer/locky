@@ -1,11 +1,13 @@
 const $ = (s) => document.querySelector(s);
 const inks = ['#f84c73', '#45c5df', '#ff712e', '#a674ff', '#aada68'];
-let rank = 0;
+const sleeves = ['#ff78a6', '#61d5ec', '#ff8757', '#bf99fa', '#93de80'];
+let rank = 0,
+  timer = null;
 [6, 14, 18, 11, 15, 9, 5].forEach((h, i) => {
   const bar = document.createElement('div');
   bar.style.height = h + 'px';
   bar.style.animationDelay = -0.43 * i + 's';
-  $('.bars').append(bar);
+  for (const bars of document.querySelectorAll('.bars')) bars.append(bar.cloneNode());
 });
 function songs() {
   const rows = Locky.sources.music.data?.feed?.results;
@@ -18,28 +20,63 @@ function draw() {
   const list = songs();
   rank = rank % (list.length || 1);
   const song = list[rank];
+  if (!Locky.motion || !Locky.interactive || list.length < 2) stop();
+  $('main').style.setProperty('--sleeve', sleeves[rank % sleeves.length]);
   $('main').style.setProperty('--accent', inks[rank % inks.length]);
   $('b').textContent = song ? '#' + (rank + 1) : '—';
-  $('span').textContent = status === 'stale' ? 'SAVED · US' : 'US TOP 10';
+  const saved = status === 'stale';
+  const chart = saved ? 'SAVED · US' : 'US TOP 10';
+  $('span').textContent = timer === null ? chart : saved ? 'AUTO · SAVED' : 'AUTO · US';
   $('strong').textContent = song?.name ?? (status === 'loading' ? 'Loading…' : 'Chart offline');
   $('small').textContent = song?.artistName ?? 'Apple Music';
   $('strong').style.fontSize = !Locky.stacked && song?.name.length > 26 ? '10.5px' : '';
 }
 addEventListener('locky:update', draw);
-document.addEventListener('click', (e) => {
+function stop() {
+  clearInterval(timer);
+  timer = null;
+}
+function change(step) {
   const count = songs().length;
   if (!count) return;
-  const back = e.target.closest('button') === $('button') || e.clientX < 77;
-  rank = (rank + count + (back ? -1 : 1)) % count;
+  rank = (rank + count + step) % count;
   draw();
   if (!Locky.motion) return;
-  const timing = { duration: 240, easing: 'ease-out' };
   $('.deck svg').animate(
     [
-      { transform: 'rotate(-10deg)', transformOrigin: '90% 10%' },
-      { transform: 'none', transformOrigin: '90% 10%' },
+      { transform: 'rotate(0)' },
+      { transform: 'rotate(-24deg)', offset: 0.32 },
+      { transform: 'rotate(3deg)', offset: 0.82 },
+      { transform: 'rotate(0)' },
     ],
-    timing,
+    { duration: 520, easing: 'ease-in-out' },
   );
-  $('strong').animate([{ transform: 'translateY(4px)' }, { transform: 'none' }], timing);
+  $('strong').animate([{ transform: 'translateY(' + step * 5 + 'px)' }, { transform: 'none' }], {
+    duration: 235,
+    easing: 'ease-out',
+  });
+  document.querySelectorAll('.notes i').forEach((note, i) => {
+    note.animate(
+      [
+        { transform: 'none', opacity: 0 },
+        { opacity: 1, offset: 0.2 },
+        { transform: 'translate(' + (i - 1) * 18 + 'px,-32px) rotate(' + (i - 1) * 35 + 'deg)', opacity: 0 },
+      ],
+      { duration: 740, delay: i * 75, easing: 'ease-out' },
+    );
+  });
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('header,.bars') && Locky.motion && songs().length > 1) {
+    if (timer === null) timer = setInterval(() => change(1), 5000);
+    else stop();
+    draw();
+    $('b').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], {
+      duration: 265,
+    });
+    return;
+  }
+  stop();
+  const back = e.target.closest('.deck') || e.target.closest('button') === $('button');
+  change(back ? -1 : 1);
 });

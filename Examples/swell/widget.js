@@ -20,6 +20,7 @@ function draw() {
   const period = reading?.wave_period;
   const angle = reading?.wave_direction;
   const valid = Number.isFinite(height);
+  $('main').dataset.coast = coast;
   $('header').textContent = coasts[coast] + (status === 'stale' ? ' · saved' : '');
   $('strong').textContent = valid ? (height * (feet ? 3.28084 : 1)).toFixed(1) : '—';
   $('b').textContent = feet ? 'ft' : 'm';
@@ -35,6 +36,12 @@ function draw() {
 }
 addEventListener('locky:update', draw);
 document.addEventListener('click', (event) => {
+  if (Locky.motion && event.clientY >= (Locky.stacked ? 127 : 58)) {
+    for (const part of document.querySelectorAll('#dolphin,#spray')) {
+      for (const animation of part.getAnimations()) animation.currentTime = 0;
+    }
+    return;
+  }
   if (event.clientX > 110) feet = !feet;
   else coast = (coast + 1) % coasts.length;
   draw();

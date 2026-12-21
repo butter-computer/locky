@@ -61,17 +61,17 @@ main:after {
 .night .stars {
   display: block;
 }
-svg {
+.land {
   position: absolute;
   bottom: 0;
   width: 100%;
   height: 100%;
 }
-.night svg {
+.night .land {
   filter: hue-rotate(-34deg) brightness(0.76);
 }
 .cloud {
-  animation: drift 17s ease-in-out infinite;
+  animation: drift 8s ease-in-out infinite;
 }
 header,
 strong,
@@ -119,7 +119,7 @@ html[data-layout='stacked'] .disc {
   width: 44px;
   height: 44px;
 }
-html[data-layout='stacked'] svg {
+html[data-layout='stacked'] .land {
   height: 122px;
   bottom: 19px;
 }
@@ -151,4 +151,86 @@ html[data-layout='stacked'] footer {
   50% {
     opacity: 0.4;
   }
+}
+.bay,
+.skyline,
+.tokyo {
+  display: none;
+}
+[data-city='0'] .tokyo,
+[data-city='1'] .bay,
+[data-city='2'] .skyline {
+  display: block;
+}
+[data-city='1']:not(.night) {
+  background: linear-gradient(160deg, #8449a0, #ffa55c 48%, #ffd89d 72%, #dc4274);
+}
+[data-city='2']:not(.night) {
+  background: linear-gradient(145deg, #b04370, #fa7555 42%, #ffca73 64%, #c76274);
+}
+.balloon {
+  position: absolute;
+  left: 78%;
+  top: 15%;
+  width: 15px;
+  filter: drop-shadow(0 3px 3px #7d13264f);
+  animation: travel 8s ease-in-out infinite;
+}
+html[data-layout='stacked'] .balloon {
+  width: 21px;
+  top: 24%;
+}
+.night .balloon {
+  filter: drop-shadow(0 0 6px #ffb467);
+}
+.lights {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.lights i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  box-shadow: 0 0 5px #ffe181;
+  background: #fff6ac;
+  animation: float 3.2s ease-in-out infinite;
+}
+.night .disc:after {
+  content: '';
+  display: block;
+  background: #c4bee7;
+  border-radius: 50%;
+  width: 24%;
+  height: 24%;
+  margin: 17% 0 0 19%;
+  box-shadow:
+    10px 10px 0 -1px #d7d3ef,
+    1px 14px 0 -2px #c9c4ed;
+}
+@keyframes travel {
+  0%,
+  100% {
+    transform: translate(-4px, 4px) rotate(5deg);
+  }
+  40% {
+    transform: translate(15px, -8px) rotate(-5deg);
+  }
+  75% {
+    transform: translate(-13px, -2px) rotate(3deg);
+  }
+}
+@keyframes float {
+  0%,
+  100% {
+    opacity: 0.1;
+  }
+  50% {
+    opacity: 0.95;
+    transform: translate(5px, -9px);
+  }
+}
+html[data-layout='stacked'] .lights {
+  bottom: 29px;
 }

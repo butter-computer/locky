@@ -5,7 +5,8 @@ main {
   border-radius: 18px;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at top left, #ffe08a, transparent 64%), linear-gradient(133deg, #ff895e, #ff78a6);
+    radial-gradient(ellipse at top left, #ffe08a, transparent 64%),
+    linear-gradient(133deg, #ff895e, var(--sleeve, #ff78a6));
   color: #311427;
   transition: transform 0.14s ease-out;
 }
@@ -39,7 +40,7 @@ html[data-pressed='on'] main {
   border-radius: 50%;
   border: 1px solid #090916;
   background: linear-gradient(155deg, var(--accent) 41%, #fff4b7 41% 60%, var(--accent) 60%);
-  animation: spin 5s linear infinite;
+  animation: spin 2.8s linear infinite;
 }
 .label:before {
   content: '';
@@ -48,7 +49,7 @@ html[data-pressed='on'] main {
   border-radius: 50%;
   border: 1px solid #3f132460;
 }
-i {
+.label i {
   position: absolute;
   inset: 43%;
   background: #210b26;
@@ -68,7 +69,7 @@ svg {
 header {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   font-size: 8px;
   letter-spacing: 0.1px;
   font-weight: 770;
@@ -162,7 +163,7 @@ button svg {
   width: 2px;
   border-radius: 2px;
   background: #36132b;
-  animation: beat 0.85s ease-in-out infinite alternate;
+  animation: beat 0.44s ease-in-out infinite alternate;
 }
 @keyframes beat {
   to {
@@ -173,4 +174,66 @@ button svg {
   to {
     transform: rotate(360deg);
   }
+}
+
+.groove {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  background: conic-gradient(
+    transparent 25deg,
+    #fff5 26deg,
+    transparent 58deg 170deg,
+    #fff3 186deg,
+    transparent 210deg
+  );
+  mask: radial-gradient(transparent 34%, black 35%);
+  animation: spin 2.8s linear infinite;
+}
+.groove::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border-top: 2px solid var(--accent);
+  clip-path: polygon(20% 0, 53% 0, 50% 14%, 20% 18%);
+}
+.deck svg {
+  transform-origin: 90% 10%;
+  animation: track 3.4s ease-in-out infinite alternate;
+}
+@keyframes track {
+  to {
+    transform: rotate(6deg);
+  }
+}
+.notes {
+  position: absolute;
+  left: 32px;
+  top: 38px;
+  pointer-events: none;
+  color: #fff1bd;
+  font-size: 15px;
+  font-weight: 800;
+}
+.notes i {
+  position: absolute;
+  opacity: 0;
+  text-shadow: 0 1px 2px #351025;
+}
+html[data-layout='stacked'] .notes {
+  left: 44px;
+  top: 57px;
+}
+header .bars {
+  margin-left: auto;
+  height: 14px;
+  gap: 1px;
+}
+header .bars div {
+  width: 1.6px;
+  max-height: 13px;
+}
+html[data-layout='stacked'] header .bars {
+  display: none;
 }
