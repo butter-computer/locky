@@ -53,42 +53,42 @@ extension AppDelegate {
         }
         popover.behavior = .applicationDefined
         checkLayout()
-        after(0.25) { self.statusItem.button?.performClick(nil) }
-        after(0.6) { [self] in
-            let view = popover.contentViewController!.view
-            check(popover.isShown, "menu")
-            let icon = statusItem.button?.image
-            check(icon?.isTemplate == true && icon?.size == NSSize(width: 20, height: 20), "Wink Stack menu icon")
-            check(icon?.accessibilityDescription == "Locky", "menu icon accessibility label")
-            snapshot(view, "Manager")
-            let art = Wallpaper.load(URL(fileURLWithPath: ".build/Manager.png"))
-            check(art.image != nil && art.color != Wallpaper().color, "thumbnail and extracted accent")
-            mouse(view, 284, view.bounds.height - 32)
-        }
-        after(0.82) { [self] in
-            check(
-                promptBoard.string(forType: .string) == AgentPrompt.text,
-                "Agent copies prompt to isolated pasteboard")
-            let view = popover.contentViewController!.view
-            snapshot(view, "AgentPulse")
-            promptBoard.clearContents()
-            mouse(view, 284, view.bounds.height - 32)
-        }
-        after(1.30) { [self] in
-            check(
-                promptBoard.string(forType: .string) == AgentPrompt.text
-                    && AgentPrompt.text.contains("View Catalogue"),
-                "Agent copies again while the hint is visible")
-            let view = popover.contentViewController!.view
-            snapshot(view, "AgentCopied")
-            Task { @MainActor in
-                do {
-                    try await self.verifyCatalogueNavigation(view)
-                } catch {
-                    check(false, "Catalogue test interrupted — \(error)")
-                }
+        Task { @MainActor in
+            do {
+                try await self.verifyManager()
+            } catch {
+                check(false, "Menu and editor integration failed — \(error)")
             }
         }
+    }
+
+    @MainActor func verifyManager() async throws {
+        try await Task.sleep(for: .milliseconds(250))
+        statusItem.button?.performClick(nil)
+        try await Task.sleep(for: .milliseconds(350))
+        guard let view = popover.contentViewController?.view, popover.isShown else {
+            throw WidgetError("Menu did not open")
+        }
+        let icon = statusItem.button?.image
+        check(icon?.isTemplate == true && icon?.size == NSSize(width: 20, height: 20), "Wink Stack menu icon")
+        check(icon?.accessibilityDescription == "Locky", "menu icon accessibility label")
+        snapshot(view, "Manager")
+        let art = Wallpaper.load(URL(fileURLWithPath: ".build/Manager.png"))
+        check(art.image != nil && art.color != Wallpaper().color, "thumbnail and extracted accent")
+        mouse(view, 284, view.bounds.height - 32)
+        try await Task.sleep(for: .milliseconds(220))
+        check(
+            promptBoard.string(forType: .string) == AgentPrompt.text, "Agent copies prompt to isolated pasteboard")
+        snapshot(view, "AgentPulse")
+        promptBoard.clearContents()
+        mouse(view, 284, view.bounds.height - 32)
+        try await Task.sleep(for: .milliseconds(480))
+        check(
+            promptBoard.string(forType: .string) == AgentPrompt.text
+                && AgentPrompt.text.contains("View Catalogue"),
+            "Agent copies again while the hint is visible")
+        snapshot(view, "AgentCopied")
+        try await verifyCatalogueNavigation(view)
     }
 
     @MainActor func verifyCatalogueNavigation(_ view: NSView) async throws {
@@ -123,97 +123,68 @@ extension AppDelegate {
         settings.motion = true
         print("Catalogue navigation passed with and without animation")
         mouse(view, 295, 79)
-        testEditor()
+        try await verifyEditor(from: view)
     }
 
-    func testEditor() {
-        after(0.3) { [self] in
-            check(!settings.design.tiles[0].shown, "switch")
-            settings.toggle(.battery)
-            let view = popover.contentViewController!.view
-            mouse(view, 118, view.bounds.height - 32)
-        }
-        after(0.95) { [self] in
-            guard let view = editor?.contentView else {
-                print("editor not open")
-                exit(1)
-            }
-            check(settings.selected == nil, "Edit Layout opens layout settings")
-            settings.pin(.day)
-            snapshot(view, "Editor")
-            print("Wallpaper", feed.wallpaper.image?.size as Any, "Initial", settings.design.tiles[0])
-        }
-        after(1.3) { [self] in
-            let view = editor!.contentView!
-            snapshot(view, "Editor")
-            mouse(view, 232, 331, dx: -80, dy: 95)
-        }
-        after(1.8) { [self] in
-            let view = editor!.contentView!
-            snapshot(view, "Moved")
-            let t = settings.design.tiles[0]
-            print("Moved", t)
-            check(t.x == 9 && t.y == 43, "Drag")
-            mouse(view, 207, 448, dx: 43, dy: 24)
-        }
-        after(2.3) { [self] in
-            let view = editor!.contentView!
-            snapshot(view, "Resized")
-            print("Resized", settings.design.tiles[0])
-            check(settings.design.tiles[0].width > 15, "resize")
-            mouse(view, 1166, 392)
-        }
-        after(2.6) { [self] in
-            check(settings.design.tiles[0].stacked, "stacked")
-            snapshot(editor!.contentView!, "Stacked")
-            mouse(editor!.contentView!, 1179, 518)
-            after(0.35) { self.checkControls() }
-        }
-    }
-
-    func checkControls() {
+    // Start each delay after posting the preceding input. Snapshot encoding can take
+    // longer than a fixed deadline, especially on a busy display.
+    @MainActor func verifyEditor(from menu: NSView) async throws {
+        try await Task.sleep(for: .milliseconds(300))
+        check(!settings.design.tiles[0].shown, "switch")
+        settings.toggle(.battery)
+        mouse(menu, 118, menu.bounds.height - 32)
+        try await Task.sleep(for: .milliseconds(650))
+        guard let view = editor?.contentView else { throw WidgetError("Editor did not open") }
+        check(settings.selected == nil, "Edit Layout opens layout settings")
+        settings.pin(.day)
+        try await Task.sleep(for: .milliseconds(350))
+        snapshot(view, "Editor")
+        mouse(view, 232, 331, dx: -80, dy: 95)
+        try await Task.sleep(for: .milliseconds(500))
+        let t = settings.design.tiles[0]
+        snapshot(view, "Moved")
+        check(t.x == 9 && t.y == 43, "Drag")
+        mouse(view, 207, 448, dx: 43, dy: 24)
+        try await Task.sleep(for: .milliseconds(500))
+        snapshot(view, "Resized")
+        check(settings.design.tiles[0].width > 15, "resize")
+        mouse(view, 1166, 392)
+        try await Task.sleep(for: .milliseconds(350))
+        check(settings.design.tiles[0].stacked, "stacked")
+        snapshot(view, "Stacked")
+        mouse(view, 1179, 518)
+        try await Task.sleep(for: .milliseconds(350))
         check(settings.design.tile(.battery) == nil, "inspector remove")
         settings.undo()
         check(settings.design.tile(.battery) != nil, "undo remove")
-        let view = editor!.contentView!
-        after(0.3) { [self] in
-            snapshot(view, "Settings")
-            mouse(view, 1148, 504)
+        try await Task.sleep(for: .milliseconds(300))
+        snapshot(view, "Settings")
+        mouse(view, 1148, 504)
+        try await Task.sleep(for: .milliseconds(350))
+        check(settings.design.theme == .glow, "aurora theme")
+        mouse(view, 1005, 696)
+        try await Task.sleep(for: .milliseconds(350))
+        check(settings.design.tint == .wallpaper, "wallpaper tint")
+        check(Design.load(UserDefaults(suiteName: testSuite)!) == settings.design, "editor persistence")
+        snapshot(view, "Styled")
+        mouse(view, 1187, 119)
+        mouse(view, 1187, 152)
+        try await Task.sleep(for: .milliseconds(850))
+        check(settings.showWallpaper && !settings.motion, "wallpaper on and animation off")
+        guard let screen = NSScreen.screens.first else { throw WidgetError("Display disappeared") }
+        let desktop = NSWorkspace.shared.desktopImageURL(for: screen)
+        check(feed.lastArt == desktop && !feed.loadingWallpaper, "toggle loaded current wallpaper")
+        if let desktop, let image = Wallpaper.load(desktop).image {
+            check(feed.wallpaper.image?.size == image.size, "automatic image size")
         }
-        after(0.65) { [self] in
-            check(settings.design.theme == .glow, "aurora theme")
-            mouse(view, 1005, 696)
-        }
-        after(1.0) { [self] in
-            check(settings.design.tint == .wallpaper, "wallpaper tint")
-            check(Design.load(UserDefaults(suiteName: testSuite)!) == settings.design, "editor persistence")
-            snapshot(view, "Styled")
-            mouse(view, 1187, 119)
-            mouse(view, 1187, 152)
-        }
-        after(1.85) { [self] in
-            check(settings.showWallpaper && !settings.motion, "wallpaper on and animation off")
-            let desktop = NSWorkspace.shared.desktopImageURL(for: NSScreen.screens.first!)
-            check(feed.lastArt == desktop && !feed.loadingWallpaper, "toggle loaded current wallpaper")
-            if let desktop, let image = Wallpaper.load(desktop).image {
-                check(feed.wallpaper.image?.size == image.size, "automatic image size")
-            }
-            snapshot(view, "Automatic")
-            mouse(view, 1187, 119)
-            mouse(view, 1187, 152)
-            mouse(view, 1204, 254)  // Bottom right padding of Manage Widgets
-        }
-        after(2.6) { [self] in
-            check(!settings.showWallpaper && settings.motion, "wallpaper off and animation on")
-            snapshot(view, "Management")
-            Task { @MainActor in
-                do {
-                    try await self.verifyManagement(view)
-                } catch {
-                    check(false, "Management test interrupted — \(error)")
-                }
-            }
-        }
+        snapshot(view, "Automatic")
+        mouse(view, 1187, 119)
+        mouse(view, 1187, 152)
+        mouse(view, 1204, 254)  // Bottom right padding of Manage Widgets
+        try await Task.sleep(for: .milliseconds(750))
+        check(!settings.showWallpaper && settings.motion, "wallpaper off and animation on")
+        snapshot(view, "Management")
+        try await verifyManagement(view)
     }
 
     @MainActor func verifyManagement(_ view: NSView) async throws {
