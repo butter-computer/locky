@@ -162,16 +162,16 @@ extension AppDelegate {
             snapshot(view, "Automatic")
             mouse(view, 1187, 119)
             mouse(view, 1187, 152)
-            mouse(view, 1018, 239)
+            mouse(view, 1204, 254)  // Bottom right padding of Manage Widgets
         }
         after(2.6) { [self] in
             check(!settings.showWallpaper && settings.motion, "wallpaper off and animation on")
             snapshot(view, "Management")
-            mouse(view, 1166, 274)
+            mouse(view, 1155, 313)
         }
         after(2.9) { [self] in
             check(settings.design.tile(.battery)?.shown == false, "hide from Manage widgets")
-            mouse(view, 1012, 274)
+            mouse(view, 1012, 313)
         }
         after(3.2) { [self] in
             check(settings.selected == .battery, "inspect a hidden pin")
@@ -179,24 +179,67 @@ extension AppDelegate {
         }
         after(3.5) { [self] in
             check(settings.selected == nil, "back to layout settings")
-            mouse(view, 1198, 274)
+            mouse(view, 1188, 313)
             after(0.3) { [self] in
                 check(settings.design.tile(.battery) == nil, "remove hidden widget")
                 settings.undo()
                 settings.undo()
                 check(settings.design.tile(.battery)?.shown == true, "undo hide and remove")
-                mouse(view, 979, 28)
-                after(0.4) { [self] in
-                    mouse(view, 698, 331)
-                    after(0.45) { [self] in
-                        snapshot(view, "Trying")
-                        editor?.close()
-                        togglePreview()
-                        after(0.8) { self.verifyPanel() }
+                Task { @MainActor in
+                    do {
+                        try await self.verifyManagement(view)
+                    } catch {
+                        check(false, "Management test interrupted — \(error)")
                     }
                 }
             }
         }
+    }
+
+    @MainActor func verifyManagement(_ view: NSView) async throws {
+        func click(_ x: CGFloat, _ y: CGFloat, in target: NSView) async throws {
+            mouse(target, x, y)
+            try await Task.sleep(for: .milliseconds(400))
+        }
+        func openCatalog(_ x: CGFloat, _ y: CGFloat) async throws -> NSView {
+            try await click(x, y, in: view)
+            guard let sheet = editor?.attachedSheet?.contentView else {
+                throw WidgetError("Add Widgets did not open the catalog")
+            }
+            return sheet
+        }
+
+        let original = settings.design
+        try await click(961, 28, in: view)
+        check(settings.design.tiles == Grid.arranged(original.tiles), "Reset Layout restores wide rows")
+        try await click(792, 28, in: view)
+        check(settings.design == original, "undo Reset Layout")
+        // Collapse from the left padding, reopen from the space between title and count.
+        try await click(963, 222, in: view)
+        try await click(1119, 238, in: view)
+        let sheet = try await openCatalog(1175, 278)
+        snapshot(sheet, "EditorCatalog")
+        try await click(sheet.bounds.width - 48, 32, in: sheet)
+        check(editor?.attachedSheet == nil, "dismiss widget catalog")
+
+        settings.edit { $0.tiles = [] }
+        try await Task.sleep(for: .milliseconds(250))
+        snapshot(view, "EmptyEditor")
+        let empty = try await openCatalog(1111, 238)
+        try await click(empty.bounds.width - 46, 118, in: empty)
+        check(settings.design.shown.map(\.kind) == [.battery], "pin first widget via sidebar catalog")
+        try await click(empty.bounds.width - 48, 32, in: empty)
+        check(editor?.attachedSheet == nil && settings.selected == .battery, "edit newly added widget")
+        settings.undo()
+        settings.undo()
+        check(settings.design == original, "restore pins")
+        print("Reset Layout, undo, full-row management and empty catalog access passed")
+        try await click(1088, 28, in: view)
+        try await click(698, 331, in: view)
+        snapshot(view, "Trying")
+        editor?.close()
+        togglePreview()
+        after(0.8) { self.verifyPanel() }
     }
 
     func verifyPanel() {

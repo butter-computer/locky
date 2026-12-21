@@ -21,17 +21,14 @@ struct Editor: View {
             }.disabled(settings.history.isEmpty).help("Undo last change").accessibilityLabel("Undo")
             Toggle(isOn: $showGrid) { Label("Grid", systemImage: "grid") }
                 .toggleStyle(.button).disabled(testingClicks)
-            Button("Arrange") { settings.arrange() }.help("Reset positions and sizes to centered rows")
+            Button("Reset Layout") { settings.arrange() }
+                .disabled(settings.design.tiles.isEmpty)
+                .help("Restore all pinned widgets to the default wide size in centered rows")
             Divider().frame(height: 18)
             Toggle(isOn: $testingClicks) { Label("Try clicks", systemImage: "hand.tap") }
                 .toggleStyle(.button).disabled(!settings.clicks || settings.design.shown.isEmpty)
                 .onChange(of: settings.clicks) { _, on in if !on { testingClicks = false } }
                 .onChange(of: settings.design.shown.isEmpty) { _, empty in if empty { testingClicks = false } }
-            Button {
-                catalog = true
-            } label: {
-                Label("Widgets", systemImage: "plus")
-            }
             Button("Done", action: done).buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
         }.padding(.horizontal, 20).frame(height: 56)
     }
@@ -48,9 +45,9 @@ struct Editor: View {
             }
             HStack {
                 if settings.design.tiles.isEmpty {
-                    Text("Use + Widgets to add your first widget.")
+                    Text("Click Add Widgets in the sidebar to get started.")
                 } else if settings.design.shown.isEmpty {
-                    Text("Show a hidden widget in Manage widgets.")
+                    Text("Open Manage Widgets to show a hidden widget.")
                 } else if testingClicks {
                     Label("Click a widget to try its action.", systemImage: "hand.tap")
                 } else {
@@ -77,20 +74,8 @@ struct Editor: View {
                     TileInspector(settings: settings, feed: feed, tile: tile)
                 } else {
                     Controls(settings: settings, feed: feed)
-                    if !settings.design.tiles.isEmpty {
-                        Divider()
-                        DisclosureGroup(isExpanded: $manage) {
-                            PinnedList(settings: settings)
-                        } label: {
-                            HStack {
-                                Text("Manage widgets").font(.headline)
-                                Spacer()
-                                Text("\(settings.design.shown.count) visible").font(.callout).foregroundStyle(
-                                    .secondary)
-                            }.contentShape(Rectangle()).onTapGesture { manage.toggle() }
-                        }
-                    }
-                    Divider()
+                    WidgetManagement(settings: settings, expanded: $manage) { catalog = true }
+                        .padding(.vertical, 4)
                     Appearance(settings: settings, feed: feed)
                 }
             }.padding(20)
@@ -371,12 +356,84 @@ struct Controls: View {
     }
 }
 
-struct PinnedList: View {
+private struct ManagementButtonStyle: ButtonStyle {
+    @State private var hovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(Rectangle())
+            .background(
+                .primary.opacity(configuration.isPressed ? 0.13 : hovered ? 0.07 : 0),
+                in: RoundedRectangle(cornerRadius: 9)
+            )
+            .onHover { hovered = $0 }
+    }
+}
+
+private struct WidgetManagement: View {
+    @ObservedObject var settings: WidgetSettings
+    @Binding var expanded: Bool
+    let add: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var empty: Bool { settings.design.tiles.isEmpty }
+
+    private var addButton: some View {
+        Button(action: add) {
+            HStack(spacing: 8) {
+                Image(systemName: "plus.circle.fill").foregroundStyle(Color.accentColor).frame(width: 18)
+                Text("Add Widgets").fontWeight(.medium)
+                Spacer()
+            }
+            .padding(.horizontal, 12).frame(height: empty ? 44 : 36)
+        }
+        .buttonStyle(ManagementButtonStyle())
+        .help("Browse the widget catalog")
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if empty {
+                addButton
+            } else {
+                Button {
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
+                        expanded.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "square.grid.2x2").frame(width: 18)
+                        Text("Manage Widgets").font(.headline)
+                        Spacer(minLength: 0)
+                        Text("\(settings.design.shown.count) visible")
+                            .font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                        Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+                            .rotationEffect(.degrees(expanded ? 90 : 0))
+                    }
+                    .padding(.horizontal, 12).frame(height: 44)
+                }
+                .buttonStyle(ManagementButtonStyle())
+                .accessibilityLabel("Manage Widgets")
+                .accessibilityValue(
+                    "\(settings.design.shown.count) visible, \(expanded ? "expanded" : "collapsed")"
+                )
+                .help("Add, edit, show, hide or remove widgets")
+                if expanded {
+                    addButton
+                    PinnedList(settings: settings).padding(.horizontal, 6).padding(.bottom, 6)
+                }
+            }
+        }
+        .background(.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+private struct PinnedList: View {
     @ObservedObject var settings: WidgetSettings
     var body: some View {
         VStack(spacing: 0) {
             ForEach(settings.design.tiles) { tile in
-                HStack(spacing: 8) {
+                HStack(spacing: 2) {
                     Button {
                         settings.selected = tile.id
                     } label: {
@@ -384,26 +441,26 @@ struct PinnedList: View {
                             Image(systemName: tile.kind.symbol).foregroundStyle(tile.kind.accent).frame(width: 18)
                             Text(tile.kind.title).lineLimit(1)
                             Spacer(minLength: 0)
-                        }.contentShape(Rectangle())
-                    }.buttonStyle(.plain).help("Edit " + tile.kind.title)
+                        }.padding(.horizontal, 6).frame(height: 34)
+                    }.buttonStyle(ManagementButtonStyle()).help("Edit " + tile.kind.title)
                     Button {
                         settings.toggle(tile.id)
                     } label: {
                         Image(systemName: tile.shown ? "eye" : "eye.slash")
                             .foregroundStyle(tile.shown ? .primary : .secondary)
-                            .frame(width: 24, height: 26).contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                            .frame(width: 32, height: 34)
+                    }.buttonStyle(ManagementButtonStyle())
                         .help((tile.shown ? "Hide " : "Show ") + tile.kind.title)
                         .accessibilityLabel((tile.shown ? "Hide " : "Show ") + tile.kind.title)
                     Button(role: .destructive) {
                         settings.remove(tile.id)
                     } label: {
                         Image(systemName: "minus.circle").foregroundStyle(.red)
-                            .frame(width: 24, height: 26).contentShape(Rectangle())
-                    }.buttonStyle(.plain).help("Remove " + tile.kind.title)
+                            .frame(width: 32, height: 34)
+                    }.buttonStyle(ManagementButtonStyle()).help("Remove " + tile.kind.title)
                         .accessibilityLabel("Remove " + tile.kind.title)
-                }.frame(height: 32)
+                }
             }
-        }.padding(.top, 8)
+        }
     }
 }

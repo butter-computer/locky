@@ -128,7 +128,7 @@ extension AppDelegate {
         try await Task.sleep(for: .milliseconds(350))
         check(settings.selected == kind, "select custom widget to edit layout")
         settings.selected = nil
-        mouse(editorView, 979, 28)
+        mouse(editorView, 1088, 28)
         try await Task.sleep(for: .milliseconds(650))
         guard let live = findBrowser(editorView), live.loaded else {
             throw WidgetError("Missing interactive canvas")
