@@ -234,9 +234,28 @@ extension AppDelegate {
                 snapshot(preview, "CustomWidget")
                 print("Agent clipboard and custom widget previews passed")
                 check(!win.isVisible && panels.isEmpty, "no visible test windows")
-                UserDefaults.standard.removePersistentDomain(forName: testSuite)
                 print("Offscreen editor, automatic wallpaper, stale selection and tint extraction passed")
-                exit(0)
+                Task { @MainActor in
+                    // Use real panel layers without ever showing windows or attaching to a lock space.
+                    let outgoing = self.settings.design.shown.map { tile in
+                        let panel = TilePanel(tile: tile, settings: self.settings, feed: self.feed)
+                        panel.position(tile, screen: CGRect(x: 0, y: 0, width: 1512, height: 982))
+                        panel.contentView?.layoutSubtreeIfNeeded()
+                        return panel
+                    }
+                    for panel in outgoing { self.panels[panel.kind] = panel }
+                    self.locked = true
+                    self.didUnlock()
+                    self.refresh()
+                    check(self.panels.isEmpty, "unlock retires panels before display refresh")
+                    do {
+                        try await self.verifyFade(outgoing)
+                    } catch {
+                        check(false, "Offscreen fade interrupted")
+                    }
+                    UserDefaults.standard.removePersistentDomain(forName: self.testSuite)
+                    exit(0)
+                }
             }
         }
     }

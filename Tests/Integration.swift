@@ -244,7 +244,6 @@ extension AppDelegate {
                 didUnlock()
                 didUnlock()
                 check(panels.isEmpty, "idempotent unlock callback")
-                check(outgoing.allSatisfy(\.ignoresMouseEvents), "unlock passes clicks immediately")
                 Task { @MainActor in
                     do {
                         try await self.verifyExit(outgoing)
@@ -261,19 +260,35 @@ extension AppDelegate {
         }
     }
 
-    @MainActor func verifyExit(_ outgoing: [TilePanel]) async throws {
+    @MainActor func verifyFade(_ outgoing: [TilePanel]) async throws {
+        check(
+            !outgoing.isEmpty && outgoing.allSatisfy(\.ignoresMouseEvents), "retiring panels pass clicks through")
         if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            try await Task.sleep(for: .milliseconds(100))
-            check(outgoing.allSatisfy { $0.alphaValue > 0 && $0.alphaValue < 1 }, "synchronized unlock fade")
-            try await Task.sleep(for: .milliseconds(220))
+            // Let Core Animation commit, then stall the app for longer than the old 220 ms fade.
+            try await Task.sleep(for: .milliseconds(65))
+            let first = outgoing.compactMap { $0.contentView?.layer?.presentation()?.opacity }
+            usleep(230_000)
+            // The app's presentation-layer cache refreshes on the next run loop pass.
+            try await Task.sleep(for: .milliseconds(40))
+            let second = outgoing.compactMap { $0.contentView?.layer?.presentation()?.opacity }
+            print("Composited opacity", first, second)
+            check(
+                first.count == outgoing.count && second.count == first.count
+                    && zip(first, second).allSatisfy { a, b in a < 1 && a > b && b > 0 }, "progressive unlock fade"
+            )
+            try await Task.sleep(for: .milliseconds(380))
         }
         check(outgoing.allSatisfy { !$0.isVisible && $0.contentView == nil }, "release faded panels")
+    }
+
+    @MainActor func verifyExit(_ outgoing: [TilePanel]) async throws {
+        try await verifyFade(outgoing)
         togglePreview()
         let previous = Array(panels.values)
         endPreview()
         didLock()
         check(previous.allSatisfy { !$0.isVisible }, "relock cancels previous fade")
-        try await Task.sleep(for: .milliseconds(280))
+        try await Task.sleep(for: .milliseconds(550))
         check(
             panels.count == 5 && panels.values.allSatisfy { $0.alphaValue == 1 && $0.isVisible },
             "fresh panels survive")

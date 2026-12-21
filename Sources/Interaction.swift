@@ -229,6 +229,7 @@ final class TilePanel: NSPanel {
         level = .screenSaver
         animationBehavior = .none
         host.sizingOptions = []
+        host.wantsLayer = true
         contentView = host
         host.addTrackingArea(
             NSTrackingArea(

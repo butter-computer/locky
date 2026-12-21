@@ -1,10 +1,12 @@
 import AppKit
+import QuartzCore
 
-// Keep retiring panels separate. A quick re-lock must never fade the new panels.
+// Animate the entire layer tree (including WebKit) in the compositor. A timer on
+// the app's main run loop can miss every frame while the desktop is waking up.
 final class PanelExit {
     private var retiring: [TilePanel] = []
-    private var timer: Timer?
-    static let duration: TimeInterval = 0.22
+    private var generation = 0
+    static let duration: TimeInterval = 0.46
 
     func begin(_ panels: [TilePanel], animated: Bool) {
         guard !panels.isEmpty else { return }
@@ -15,32 +17,29 @@ final class PanelExit {
             finish()
             return
         }
-        let start = ProcessInfo.processInfo.systemUptime
-        let tick = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] timer in
-            guard let self else {
-                timer.invalidate()
-                return
-            }
-            let elapsed = ProcessInfo.processInfo.systemUptime - start
-            self.advance(elapsed)
-        }
-        timer = tick
-        RunLoop.main.add(tick, forMode: .common)
-    }
 
-    private func advance(_ elapsed: TimeInterval) {
-        let t = elapsed / Self.duration
-        guard t < 1 else {
-            finish()
-            return
+        let batch = generation
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 1
+        fade.toValue = 0
+        fade.duration = Self.duration
+        fade.timingFunction = CAMediaTimingFunction(controlPoints: 0.32, 0.04, 0.36, 1)
+        // Hold the final transparent frame until the main thread can retire the windows.
+        fade.fillMode = .forwards
+        fade.isRemovedOnCompletion = false
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { [weak self] in
+            guard let self, self.generation == batch else { return }
+            self.finish()
         }
-        let opacity = (1 - t) * (1 + 0.35 * t)
-        for panel in retiring { panel.alphaValue = opacity }
+        for panel in panels {
+            panel.contentView?.layer?.add(fade, forKey: "locky.exit")
+        }
+        CATransaction.commit()
     }
 
     func finish() {
-        timer?.invalidate()
-        timer = nil
+        generation += 1
         for panel in retiring { panel.dismiss() }
         retiring.removeAll()
     }

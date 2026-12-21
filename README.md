@@ -65,7 +65,7 @@ Run `"$HOME/Applications/Locky.app/Contents/MacOS/Locky" widgets init my-cat mis
 2. Return to **Pinned**. A switch hides a widget and reserves its place. Click the name to inspect it. You can keep up to ten pins, including hidden ones.
 3. Choose **Edit Layout**. Drag a widget to move it and use its lower-right handle to resize. Choose **Wide** or **Stacked** in the inspector. Changes save automatically.
 4. Click **Layout settings** or an empty part of the canvas. **Manage widgets** lets you select, hide, show or remove any pin. The back arrow in the toolbar undoes the last layout edit.
-5. Use **Try clicks** to interact with the canvas. For a full-size desktop preview, use **… → Try Widgets for 10 Seconds** in the menu bar. Click the menu bar icon to finish early. On unlock or when the preview ends, the panels stop receiving clicks immediately and fade out together over 220 ms. Turning off animations or enabling Reduce Motion skips the fade.
+5. Use **Try clicks** to interact with the canvas. For a full-size desktop preview, use **… → Try Widgets for 10 Seconds** in the menu bar. Click the menu bar icon to finish early. On unlock or when the preview ends, the panels stop receiving clicks immediately and fade out together over 460 ms. Core Animation runs the fade even if the app is busy during wake-up. Turning off animations or enabling Reduce Motion skips the fade.
 
 <br clear="right">
 

@@ -307,12 +307,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     @objc func refresh() {
-        guard !settings.unavailable, locked || previewEnd != nil, !settings.design.shown.isEmpty,
-            let screen = NSScreen.screens.first, let space
-        else {
+        guard !settings.unavailable, locked || previewEnd != nil, !settings.design.shown.isEmpty, let space else {
             dismissPanels()
             return
         }
+        // A display can briefly be absent during wake. Keep the existing panels
+        // until the new screen configuration or the unlock transition arrives.
+        guard let screen = NSScreen.screens.first else { return }
         panelExit.finish()
         if settings.design.tint == .wallpaper { feed.refreshWallpaper() }
         let active = settings.design.shown
