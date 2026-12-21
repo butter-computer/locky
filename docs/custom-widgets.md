@@ -283,4 +283,4 @@ To update a widget you own, validate the revised file and explicitly replace the
 
 An external tool can publish a new version 1 snapshot with the same commands. Locky does not schedule that tool. For version 2, edit your sources, pack to a fresh file, render again, and install the validated replacement. If you see “Widget error”, check for script exceptions and missing data. If a feed stays offline, check the response size, endpoint, redirect behavior and service limits with render --live.
 
-To remove a widget, unpin it in **Manage widgets** and move its JSON file out of the folder. A missing or invalid file stops displaying while its pin reserves the same position. Restore a valid file with the same ID to recover the pin. Use **View All → Custom** or the list command to see errors.
+To remove a widget, unpin it in **Manage Widgets** and move its JSON file out of the folder. A missing or invalid file stops displaying while its pin reserves the same position. Restore a valid file with the same ID to recover the pin. Use **View All → Custom** or the list command to see errors.
