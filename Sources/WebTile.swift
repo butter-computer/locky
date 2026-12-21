@@ -20,7 +20,8 @@ struct WebTile: NSViewRepresentable {
 
     func updateNSView(_ browser: WidgetBrowser, context: Context) {
         browser.present(
-            widget, stacked: tile.stacked, motion: motion, interactive: interactive,
+            widget, stacked: tile.stacked, motion: motion && !context.environment.accessibilityReduceMotion,
+            interactive: interactive,
             hovered: hovered, pressed: pressed, tap: tap, readings: feeds.readings)
     }
 

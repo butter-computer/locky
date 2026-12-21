@@ -9,6 +9,7 @@ struct WidgetFace: View {
     var detail = false
     var shimmer = false
     var moving = false
+    var webMotion = false
     var theme: Theme { tile.theme ?? design.theme }
     var kind: WidgetKind { tile.kind }
 
@@ -26,7 +27,7 @@ struct WidgetFace: View {
 
     var body: some View {
         if let web = tile.kind.webWidget, tile.kind.available {
-            WebTile(widget: web, tile: tile).allowsHitTesting(false).clipped()
+            WebTile(widget: web, tile: tile, motion: webMotion).allowsHitTesting(false).clipped()
         } else {
             nativeFace
         }

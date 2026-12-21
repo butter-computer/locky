@@ -133,7 +133,7 @@ struct LiveFace: View {
     var body: some View {
         if let web = tile.kind.webWidget {
             WebTile(
-                widget: web, tile: settings.design.tile(tile.kind) ?? tile, motion: animate,
+                widget: web, tile: settings.design.tile(tile.kind) ?? tile, motion: settings.motion,
                 interactive: settings.clicks, hovered: settings.clicks && touch.hovered,
                 pressed: settings.clicks && touch.pressed, tap: touch.webTap
             )

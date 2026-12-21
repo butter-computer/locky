@@ -97,7 +97,7 @@ struct LayoutCanvas: View {
                                 WidgetFace(
                                     tile: t, design: d,
                                     reading: Reading.read(t.kind, at: tick.date, design: d, data: feed.values),
-                                    date: tick.date, wallpaper: feed.wallpaper.color
+                                    date: tick.date, wallpaper: feed.wallpaper.color, webMotion: settings.motion
                                 )
                                 .frame(width: CGFloat(t.width) * unit, height: CGFloat(t.height) * unit)
                                 .contentShape(Rectangle())
