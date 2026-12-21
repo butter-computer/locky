@@ -28,7 +28,7 @@ const cat = [
   'xooooooowwwwoooooosx',
   'xoppooowwwwwwoooppox',
   ' xoooowwwxxwwwoooox ',
-  '  xsoowwxwwxwwossx  ',
+  '  xsoowwwwwwwwossx  ',
   '   xxowwwwwwwwoxx   ',
   '    xooowwwwooox    ',
   '   xooowwwwwwooox   ',
@@ -41,9 +41,10 @@ const cat = [
 const heart = [' rr rr ', 'rrrrrrr', 'rrrrrrr', ' rrrrr ', '  rrr  ', '   r   '];
 let lastMinute, lastMode;
 let twelve = false,
-  until = 0,
+  petTime = -Infinity,
   hearts = 0,
-  timer;
+  timer,
+  interval;
 function rect(x, y, w, h, color) {
   c.fillStyle = color;
   c.fillRect(x, y, w, h);
@@ -76,14 +77,95 @@ function clock(now) {
     now.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' }).replace(',', '').toUpperCase() +
     suffix;
 }
+const head = cat.slice(0, 14);
+const body = cat.slice(14);
+const paw = ['  xxx  ', ' xwwwx ', 'xwpwpwx', 'xwwwwwx', ' xpppx ', ' xwwwx ', '  xxx  '];
+
+// Bend the tail from the base, delaying the tip so it follows the swing.
+function tail(t) {
+  const points = [];
+  for (let i = 0; i <= 13; i++) {
+    const u = i / 13;
+    const swing = Math.sin(t - u * 1.2);
+    points.push([
+      Math.round(14 + 10 * Math.sin(u * 1.9) + swing * 4 * u * u),
+      Math.round(18 - 11 * u * u + Math.cos(t - 0.8) * 2 * u),
+    ]);
+  }
+  for (const [x, y] of points) rect(x - 2, y - 2, 5, 5, colors.x);
+  points.forEach(([x, y], i) =>
+    rect(x - 1, y - 1, 3, 3, i > 11 ? colors.w : i % 5 === 3 ? colors.s : colors.o),
+  );
+}
+
+function drawCat(floor, frame, elapsed, tall) {
+  const happy = elapsed >= 0 && elapsed < 1300;
+  const animated = Locky.motion;
+  const jump = animated && happy ? [0, 3, 4, 2, 0][Math.floor(elapsed / 70)] || 0 : 0;
+  const scale = tall ? 1.5 : 1;
+  const x = tall ? 33 : 10;
+  const y = floor - 21 * scale;
+  const phase = frame % 52;
+  const wave = animated && !happy && phase >= 8 && phase < 23;
+  const breathing = animated && !happy && frame % 24 >= 12 ? -1 : 0;
+  const glance = animated && phase >= 30 && phase < 40 ? 1 : 0;
+
+  rect(x, floor, 24 * scale, 1, '#6b354f');
+  c.save();
+  c.translate(x, y - jump);
+  c.scale(scale, scale);
+  tail(frame * 0.28);
+  sprite(body, 0, 14);
+  rect(5, 13, 10, 2, colors.o);
+  rect(8, 13, 4, 2, colors.w);
+  sprite(head, glance, breathing);
+  for (const eye of [5 + glance, 13 + glance]) {
+    if (happy) {
+      rect(eye - 1, 8, 4, 1, colors.x);
+      rect(eye, 7, 2, 1, colors.x);
+    } else {
+      const blink = phase === 6 || phase === 33;
+      rect(eye + glance, 7 + breathing + (blink ? 1 : 0), 2, blink ? 1 : 3, colors.x);
+    }
+  }
+  if (happy || wave) {
+    rect(8, 11 + breathing, 4, 2, colors.w);
+    rect(8, 11 + breathing, 1, 1, colors.x);
+    rect(11, 11 + breathing, 1, 1, colors.x);
+    rect(9, 12 + breathing, 2, 1, colors.x);
+  }
+  if (wave) {
+    const lift = Math.min(1, (phase - 7) / 3, (23 - phase) / 3);
+    const px = Math.round(2 - lift * 5 + Math.sin((phase - 9) * 0.95) * lift);
+    const py = Math.round(13 - lift * 5);
+    const arm = Array.from({ length: 8 }, (_, i) => [
+      Math.round(px + 3 + ((5 - px - 3) * i) / 7),
+      Math.round(py + 4 + ((12 - py) * i) / 7),
+    ]);
+    for (const [ax, ay] of arm) rect(ax - 2, ay - 2, 5, 5, colors.x);
+    for (const [ax, ay] of arm) rect(ax - 1, ay - 1, 3, 3, colors.o);
+    sprite(paw, px, py);
+  }
+  c.restore();
+  if (happy) {
+    const rise = animated ? Math.floor(elapsed / 260) : 0;
+    for (let i = 0; i < hearts; i++) {
+      sprite(heart, x + 10 * scale - 3 + (i - (hearts - 1) / 2) * 10, Math.floor(y) - 8 - rise + (i % 2));
+    }
+  }
+}
+
 function paint() {
   const now = new Date();
   const tall = Locky.stacked;
   const h = tall ? 81 : 41;
-  if (scene.height !== h) scene.height = h;
+  // Two pixels per unit keep the larger stacked cat aligned to the pixel grid.
+  if (scene.width !== 192) scene.width = 192;
+  if (scene.height !== 2 * h) scene.height = 2 * h;
+  c.setTransform(2, 0, 0, 2, 0, 0);
   const floor = h - 6;
   const day = now.getHours() >= 7 && now.getHours() < 18;
-  const frame = Locky.motion ? Math.floor(now.getTime() / 160) : 0;
+  const frame = Locky.motion ? Math.floor(performance.now() / 100) : 0;
   const sky = c.createLinearGradient(0, 0, 0, floor);
   sky.addColorStop(0, day ? '#21599d' : '#241947');
   sky.addColorStop(0.6, day ? '#5987cc' : '#694194');
@@ -95,7 +177,7 @@ function paint() {
     rect(x, y, 1, 1, (i + Math.floor(frame / 7)) % 4 ? '#e8dafe80' : '#fffaef');
   }
   if (tall) {
-    const streak = frame % 80;
+    const streak = frame % 120;
     if (Locky.motion && streak < 12) {
       for (let j = 0; j < 5; j++) {
         rect(
@@ -125,32 +207,7 @@ function paint() {
   rect(0, floor, 96, 6, '#442544');
   rect(0, floor, 96, 1, '#ffaf97');
   rect(0, floor + 1, 96, 2, '#a84e68');
-  const happy = now.getTime() < until;
-  const hop = happy && Locky.motion && until - now.getTime() > 1030 ? 2 : 0;
-  const x = tall ? 38 : 10,
-    y = floor - 21 - hop;
-  rect(x - 2, floor, 28, 2, '#6b354f');
-  rect(x + 14, y + 18, 13, 3, colors.x);
-  rect(x + 15, y + 18, 11, 2, colors.o);
-  const flick = Math.round(Math.sin(frame * 0.5) * 2);
-  rect(x + 24, y + 12 + flick, 4, 8 - flick, colors.x);
-  rect(x + 25, y + 12 + flick, 2, 7 - flick, colors.o);
-  rect(x + 25, y + 11 + flick, 2, 2, colors.w);
-  sprite(cat, x, y);
-  for (const eye of [x + 5, x + 13]) {
-    if (happy) {
-      rect(eye - 1, y + 8, 4, 1, colors.x);
-      rect(eye, y + 7, 2, 1, colors.x);
-    } else rect(eye, y + 7, 2, frame % 27 === 7 ? 1 : 3, colors.x);
-  }
-  if (happy) {
-    rect(x + 8, y + 11, 4, 2, colors.w);
-    rect(x + 8, y + 11, 1, 1, colors.x);
-    rect(x + 11, y + 11, 1, 1, colors.x);
-    rect(x + 9, y + 12, 2, 1, colors.x);
-    const rise = Locky.motion ? Math.floor((1300 - until + now.getTime()) / 270) : 0;
-    for (let i = 0; i < hearts; i++) sprite(heart, x + 6 + (i - 1) * 9, y - 8 - rise + (i % 2) * 2);
-  }
+  drawCat(floor, frame, performance.now() - petTime, tall);
   if (tall) {
     sprite(['  oo  ', ' oooo ', ' oooo ', 'o oo o', '  oo  ', '  oo  '], 11, floor - 11);
     rect(12, floor - 5, 4, 5, '#f5a27a');
@@ -167,16 +224,19 @@ function paint() {
   }
 }
 function update() {
-  clearInterval(timer);
   paint();
-  timer = setInterval(paint, Locky.motion ? 160 : 10000);
+  const delay = Locky.motion ? 100 : 10000;
+  if (interval === delay) return;
+  clearInterval(timer);
+  interval = delay;
+  timer = setInterval(paint, delay);
 }
 addEventListener('locky:update', update);
 document.addEventListener('click', (event) => {
   if (Locky.stacked ? event.clientY < 64 : event.clientX > 78) twelve = !twelve;
   else {
     hearts = (hearts % 3) + 1;
-    until = Date.now() + 1300;
+    petTime = performance.now();
     setTimeout(paint, 1310);
   }
   paint();

@@ -250,6 +250,7 @@ extension AppDelegate {
                         try await self.verifyExit(outgoing)
                         try await verifyFeedUpdates()
                         try await self.verifyWebPanel()
+                        try await self.verifyWidgetMotion()
                     } catch {
                         check(false, "Web panel test failed — \(error)")
                     }
