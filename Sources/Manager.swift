@@ -198,11 +198,11 @@ struct Manager: View {
         let maxHeight = max(150, (NSScreen.screens.first?.visibleFrame.height ?? 800) - 190)
         VStack(spacing: 14) {
             HStack(spacing: 10) {
-                Text(settings.catalog ? "Widget catalog" : "Locky")
+                Text(settings.catalog ? "Widget Catalogue" : "Locky")
                     .font(.system(size: 17, weight: .semibold))
                 Spacer()
-                if settings.catalog || !d.tiles.isEmpty {
-                    Button(settings.catalog ? "Pinned" : "View All", action: switchList)
+                if !settings.catalog && !d.tiles.isEmpty {
+                    Button("View Catalogue", action: switchList)
                 }
                 Menu {
                     Button("Try Widgets for 10 Seconds", action: preview)
@@ -225,7 +225,7 @@ struct Manager: View {
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 .accessibilityLabel("More options").help("Preview, refresh, widget guide and more")
-            }
+            }.frame(height: 24)
             if settings.catalog {
                 Catalog(settings: settings).frame(height: min(476, maxHeight))
             } else if d.tiles.isEmpty {
@@ -236,7 +236,7 @@ struct Manager: View {
                         Text("A backup was saved. Choose widgets to start again.")
                             .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
-                    Button("Choose Widgets", action: switchList)
+                    Button("View Catalogue", action: switchList)
                 }.frame(maxWidth: .infinity).frame(height: 112)
             } else {
                 TimelineView(.everyMinute) { tick in
@@ -261,16 +261,26 @@ struct Manager: View {
             if settings.unavailable {
                 Text("Lock screen unavailable on this macOS version.").font(.callout).foregroundStyle(.secondary)
             }
-            HStack(spacing: 10) {
-                Button {
-                    settings.selected = nil
-                    edit()
-                } label: {
-                    Label("Edit Layout", systemImage: "rectangle.3.group")
+            if settings.catalog {
+                Button(action: switchList) {
+                    Label("Back", systemImage: "chevron.left")
                         .fontWeight(.medium).frame(maxWidth: .infinity).frame(height: 24)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.borderedProminent).keyboardShortcut("e")
-                AgentButton(board: pasteboard)
+                .keyboardShortcut("[")
+                .help("Return to Locky")
+            } else {
+                HStack(spacing: 10) {
+                    Button {
+                        settings.selected = nil
+                        edit()
+                    } label: {
+                        Label("Edit Layout", systemImage: "rectangle.3.group")
+                            .fontWeight(.medium).frame(maxWidth: .infinity).frame(height: 24)
+                    }
+                    .buttonStyle(.borderedProminent).keyboardShortcut("e")
+                    AgentButton(board: pasteboard, motion: settings.motion)
+                }
             }
         }
         .padding(16).frame(width: 348).fixedSize(horizontal: false, vertical: true)

@@ -91,7 +91,7 @@ private func checkCatalogFilters(in library: WidgetLibrary, root: URL) throws {
     _ = try WebTools.pack(URL(fileURLWithPath: "Examples/breeze"), to: starter)
     for file in [starter.path, "Tests/Fixtures/interactive.json"] {
         let result = try WidgetCommand.execute(["install", file], library: library)
-        check(result.contains("View All → Custom"), "pinning instructions")
+        check(result.contains("View Catalogue → Custom"), "pinning instructions")
     }
     library.reload()
     let custom = CatalogFilter.section(.custom)

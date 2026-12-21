@@ -67,7 +67,7 @@ enum WidgetCommand {
         }
         if args.first == "install", args.count == 2 || (args.count == 3 && args.last == "--replace") {
             let id = try library.install(URL(fileURLWithPath: args[1]), replace: args.count == 3)
-            return "Installed \(id). Open Locky → View All → Custom to pin it."
+            return "Installed \(id). Open Locky → View Catalogue → Custom to pin it."
         }
         throw WidgetError(usage)
     }

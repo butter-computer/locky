@@ -103,7 +103,7 @@ struct Editor: View {
         .sheet(isPresented: $catalog) {
             VStack(spacing: 14) {
                 HStack {
-                    Text("Widget catalog").font(.title2.bold())
+                    Text("Widget Catalogue").font(.title2.bold())
                     Spacer()
                     Text("\(settings.design.tiles.count) of 10 pinned").foregroundStyle(.secondary)
                     Button("Done") { catalog = false }.keyboardShortcut(.defaultAction)
@@ -388,7 +388,7 @@ private struct WidgetManagement: View {
             .padding(.horizontal, 12).frame(height: empty ? 44 : 36)
         }
         .buttonStyle(ManagementButtonStyle())
-        .help("Browse the widget catalog")
+        .help("Browse the widget catalogue")
     }
 
     var body: some View {

@@ -26,7 +26,7 @@ enum AgentPrompt {
         "$LOCKY" widgets install "$FILE"
         "$LOCKY" widgets list
 
-        Use --replace only if I asked to update that ID. Verify installation and tell me the controls, data sources, refresh intervals and how to pin via Locky → View All → Custom → +. Anyone can see and click a visible widget. Leave pinning to me, keep my Mac unlocked and leave Locky and my preferences unchanged.
+        Use --replace only if I asked to update that ID. Verify installation and tell me the controls, data sources, refresh intervals and how to pin via Locky → View Catalogue → Custom → +. Anyone can see and click a visible widget. Leave pinning to me, keep my Mac unlocked and leave Locky and my preferences unchanged.
         """
 
     @discardableResult static func copy(to board: NSPasteboard) -> Bool {
@@ -38,18 +38,59 @@ enum AgentPrompt {
 struct AgentButton: View {
     @State private var copied: Bool?
     @State private var sequence = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let board: NSPasteboard
+    let motion: Bool
+
+    private var animate: Bool { motion && !reduceMotion }
+    private var symbol: String {
+        switch copied {
+        case true: "checkmark.circle.fill"
+        case false: "exclamationmark.triangle"
+        case nil: "doc.on.doc"
+        }
+    }
+
+    private var copyIcon: some View {
+        let pulse = animate && copied == true
+        return Image(systemName: symbol)
+            .foregroundStyle(copied == true ? Color.mint : copied == false ? .orange : .primary)
+            .frame(width: 16, height: 16)
+            .keyframeAnimator(initialValue: 1.0, trigger: animate ? sequence : 0) { icon, progress in
+                if pulse {
+                    icon
+                        .scaleEffect(1 + 0.22 * sin(progress * .pi))
+                        .overlay {
+                            Circle().stroke(.mint, lineWidth: 1.4)
+                                .scaleEffect(0.7 + 1.1 * progress)
+                                .opacity(0.85 * (1 - progress))
+                        }
+                } else {
+                    icon
+                }
+            } keyframes: { _ in
+                MoveKeyframe(0)
+                LinearKeyframe(1, duration: 0.34)
+            }
+    }
+
+    private var hintTransition: AnyTransition {
+        .asymmetric(
+            insertion: .opacity.combined(with: .offset(y: 6)).combined(
+                with: .scale(scale: 0.94, anchor: .bottomTrailing)),
+            removal: .opacity)
+    }
 
     var body: some View {
         Button {
             copied = AgentPrompt.copy(to: board)
             sequence += 1
         } label: {
-            Label(
-                copied == nil ? "Agent" : copied == true ? "Copied" : "Retry",
-                systemImage: copied == nil
-                    ? "doc.on.doc" : copied == true ? "checkmark" : "exclamationmark.triangle"
-            )
+            HStack(spacing: 6) {
+                copyIcon
+                Text(copied == nil ? "Agent" : copied == true ? "Copied" : "Retry")
+                    .contentTransition(.opacity)
+            }
             .frame(width: 74, height: 24)
         }
         .overlay(alignment: .bottomTrailing) {
@@ -65,11 +106,13 @@ struct AgentButton: View {
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 9))
                 .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.primary.opacity(0.12)))
                 .shadow(color: .black.opacity(0.2), radius: 5, y: 2)
+                .transition(hintTransition)
                 .padding(.bottom, 40)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
         }
+        .animation(animate ? .easeOut(duration: copied == nil ? 0.16 : 0.22) : nil, value: copied)
         .accessibilityLabel(
             copied == true ? "Prompt copied. Paste into your agent with Command V." : "Copy agent prompt"
         )

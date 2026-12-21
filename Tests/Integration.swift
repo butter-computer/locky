@@ -69,32 +69,44 @@ extension AppDelegate {
                 promptBoard.string(forType: .string) == AgentPrompt.text,
                 "Agent copies prompt to isolated pasteboard")
             let view = popover.contentViewController!.view
-            mouse(view, 261, 28)
+            snapshot(view, "AgentPulse")
+            promptBoard.clearContents()
+            mouse(view, 284, view.bounds.height - 32)
         }
-        after(1.12) { [self] in
+        after(1.30) { [self] in
+            check(
+                promptBoard.string(forType: .string) == AgentPrompt.text
+                    && AgentPrompt.text.contains("View Catalogue"),
+                "Agent copies again while the hint is visible")
             let view = popover.contentViewController!.view
-            check(settings.catalog, "View All")
+            snapshot(view, "AgentCopied")
+            mouse(view, 240, 28)
+        }
+        after(1.62) { [self] in
+            let view = popover.contentViewController!.view
+            check(settings.catalog, "View Catalogue")
             snapshot(view, "Catalog")
             print("Popover size", popover.contentSize)
             mouse(view, 305, 365)
         }
-        after(1.35) { [self] in
+        after(1.90) { [self] in
             check(settings.design.tile(.day) != nil, "pin Day from catalog")
-            mouse(popover.contentViewController!.view, 261, 28)
-        }
-        after(1.7) { [self] in
             let view = popover.contentViewController!.view
-            check(!settings.catalog, "return")
-            print(view.bounds)
+            mouse(view, 60, view.bounds.height - 32)
+        }
+        after(2.2) { [self] in
+            let view = popover.contentViewController!.view
+            check(!settings.catalog && settings.design.tile(.day) != nil, "Back keeps the new pin")
+            snapshot(view, "BackToPins")
             mouse(view, 295, 79)
         }
-        after(2.0) { [self] in
+        after(2.5) { [self] in
             check(!settings.design.tiles[0].shown, "switch")
             settings.toggle(.battery)
             let view = popover.contentViewController!.view
             mouse(view, 118, view.bounds.height - 32)
         }
-        after(2.65) { [self] in
+        after(3.15) { [self] in
             guard let view = editor?.contentView else {
                 print("editor not open")
                 exit(1)
@@ -104,12 +116,12 @@ extension AppDelegate {
             snapshot(view, "Editor")
             print("Wallpaper", feed.wallpaper.image?.size as Any, "Initial", settings.design.tiles[0])
         }
-        after(3.0) { [self] in
+        after(3.5) { [self] in
             let view = editor!.contentView!
             snapshot(view, "Editor")
             mouse(view, 232, 331, dx: -80, dy: 95)
         }
-        after(3.5) { [self] in
+        after(4.0) { [self] in
             let view = editor!.contentView!
             snapshot(view, "Moved")
             let t = settings.design.tiles[0]
@@ -117,14 +129,14 @@ extension AppDelegate {
             check(t.x == 9 && t.y == 43, "Drag")
             mouse(view, 207, 448, dx: 43, dy: 24)
         }
-        after(4.0) { [self] in
+        after(4.5) { [self] in
             let view = editor!.contentView!
             snapshot(view, "Resized")
             print("Resized", settings.design.tiles[0])
             check(settings.design.tiles[0].width > 15, "resize")
             mouse(view, 1166, 392)
         }
-        after(4.3) { [self] in
+        after(4.8) { [self] in
             check(settings.design.tiles[0].stacked, "stacked")
             snapshot(editor!.contentView!, "Stacked")
             mouse(editor!.contentView!, 1179, 518)
@@ -167,30 +179,11 @@ extension AppDelegate {
         after(2.6) { [self] in
             check(!settings.showWallpaper && settings.motion, "wallpaper off and animation on")
             snapshot(view, "Management")
-            mouse(view, 1155, 313)
-        }
-        after(2.9) { [self] in
-            check(settings.design.tile(.battery)?.shown == false, "hide from Manage widgets")
-            mouse(view, 1012, 313)
-        }
-        after(3.2) { [self] in
-            check(settings.selected == .battery, "inspect a hidden pin")
-            mouse(view, 1010, 85)
-        }
-        after(3.5) { [self] in
-            check(settings.selected == nil, "back to layout settings")
-            mouse(view, 1188, 313)
-            after(0.3) { [self] in
-                check(settings.design.tile(.battery) == nil, "remove hidden widget")
-                settings.undo()
-                settings.undo()
-                check(settings.design.tile(.battery)?.shown == true, "undo hide and remove")
-                Task { @MainActor in
-                    do {
-                        try await self.verifyManagement(view)
-                    } catch {
-                        check(false, "Management test interrupted — \(error)")
-                    }
+            Task { @MainActor in
+                do {
+                    try await self.verifyManagement(view)
+                } catch {
+                    check(false, "Management test interrupted — \(error)")
                 }
             }
         }
@@ -208,6 +201,19 @@ extension AppDelegate {
             }
             return sheet
         }
+
+        // Wait relative to each click. Rendering a full-size screenshot can outlast a scheduled check.
+        try await click(1155, 313, in: view)
+        check(settings.design.tile(.battery)?.shown == false, "hide from Manage Widgets")
+        try await click(1012, 313, in: view)
+        check(settings.selected == .battery, "inspect a hidden pin")
+        try await click(1010, 85, in: view)
+        check(settings.selected == nil, "back to layout settings")
+        try await click(1188, 313, in: view)
+        check(settings.design.tile(.battery) == nil, "remove hidden widget")
+        settings.undo()
+        settings.undo()
+        check(settings.design.tile(.battery)?.shown == true, "undo hide and remove")
 
         let original = settings.design
         try await click(961, 28, in: view)
