@@ -17,13 +17,7 @@ stage=$(mktemp -d "$HOME/Applications/.locky.XXXXXXXX")
 plist="$stage/$label.plist"
 ditto .build/Locky.app "$stage/Locky.app"
 codesign --verify --strict "$stage/Locky.app"
-plutil -create xml1 "$plist"
-plutil -insert Label -string "$label" "$plist"
-plutil -insert ProgramArguments -json '[]' "$plist"
-plutil -insert ProgramArguments.0 -string "$app/Contents/MacOS/Locky" "$plist"
-plutil -insert LimitLoadToSessionType -string Aqua "$plist"
-plutil -insert RunAtLoad -bool true "$plist"
-plutil -lint "$plist"
+write_launch_agent "$plist" "$label" "$app/Contents/MacOS/Locky"
 
 wasLoaded=0
 legacyLoaded=0

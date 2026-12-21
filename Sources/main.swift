@@ -9,6 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     var editorWasOpen = false
     lazy var space = LockSpace()
     var statusItem: NSStatusItem!
+    private let startup = Startup(defaults: .standard)
+    private var recovering = false
     let popover = NSPopover()
     private var menuResize: (link: CADisplayLink, start: CFTimeInterval, from: CGFloat, target: CGSize)?
     lazy var promptBoard = testing ? NSPasteboard.withUniqueName() : .general
@@ -42,6 +44,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 return
             }
         #endif
+        recovering = !testing && startup.needsRecovery()
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.button?.image = MenuIcon.winkStack()
+        statusItem.button?.toolTip = "Locky"
+        if recovering {
+            let menu = NSMenu()
+            let message = NSMenuItem(title: "Locky paused after repeated restarts", action: nil, keyEquivalent: "")
+            menu.addItem(message)
+            let retry = menu.addItem(
+                withTitle: "Resume Widgets", action: #selector(resumeWidgets), keyEquivalent: "")
+            retry.target = self
+            menu.addItem(
+                withTitle: "Quit Locky", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+            statusItem.menu = menu
+            return
+        }
+        startWidgets()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        if !testing { startup.clear() }
+    }
+
+    @objc private func resumeWidgets() {
+        guard recovering else { return }
+        recovering = false
+        statusItem.menu = nil
+        startWidgets()
+    }
+
+    private func startWidgets() {
         if !testing, let previous = UserDefaults.standard.persistentDomain(forName: "local.nihal.LockWidgets") {
             WidgetSettings.migrate(previous, to: .standard)
         }
@@ -59,9 +92,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             self.feed.refresh(self.settings.design)
             self.checkWallpaper()
         }
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = MenuIcon.winkStack()
-        statusItem.button?.toolTip = "Locky"
         statusItem.button?.target = self
         statusItem.button?.action = #selector(toggleManager)
 
@@ -139,7 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        openEditor()
+        if !recovering { openEditor() }
         return false
     }
 

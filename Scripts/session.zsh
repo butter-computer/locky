@@ -37,3 +37,16 @@ stop_install() {
         fi
     done
 }
+
+write_launch_agent() {
+    local plist="$1" identifier="$2" executable="$3"
+    plutil -create xml1 "$plist"
+    plutil -insert Label -string "$identifier" "$plist"
+    plutil -insert ProgramArguments -json '[]' "$plist"
+    plutil -insert ProgramArguments.0 -string "$executable" "$plist"
+    plutil -insert LimitLoadToSessionType -string Aqua "$plist"
+    plutil -insert RunAtLoad -bool true "$plist"
+    plutil -insert KeepAlive -json '{"SuccessfulExit":false}' "$plist"
+    plutil -insert ThrottleInterval -integer 15 "$plist"
+    plutil -lint "$plist"
+}

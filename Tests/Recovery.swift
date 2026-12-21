@@ -4,6 +4,16 @@ func checkRecovery() {
     let suite = "com.buttercomputer.Locky.Recovery." + UUID().uuidString
     let prefs = UserDefaults(suiteName: suite)!
     defer { prefs.removePersistentDomain(forName: suite) }
+    let startup = Startup(defaults: prefs)
+    let now = Date()
+    for i in 0..<3 {
+        check(!startup.needsRecovery(now: now.addingTimeInterval(Double(i * 15))), "allow automatic restart")
+    }
+    check(startup.needsRecovery(now: now.addingTimeInterval(45)), "pause after three rapid failures")
+    check(!startup.needsRecovery(now: now.addingTimeInterval(200)), "expire old failures")
+    check(!startup.needsRecovery(now: now), "discard future launch markers after clock changes")
+    startup.clear()
+    check(!startup.needsRecovery(now: now), "clean quit resets recovery")
     let a = Tile(kind: .weather)
     let b = Tile(kind: .clock)
     let invalid = [
