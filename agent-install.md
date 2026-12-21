@@ -46,7 +46,7 @@ cd witty
 
 ## 2. Install
 
-For a first upgrade from a previous app name, use [the migration option](README.md#install-from-source) in place of the plain install command below. Use only the previous widget app from this project.
+For a first upgrade from a previous app name, use [the migration option](docs/guide.md#upgrading) in place of the plain install command below. Use only the previous widget app from this project.
 
 From the repository root, check the revision and review [install.sh](install.sh), [build.sh](build.sh) and [the login job setup](Scripts/session.zsh). Run as the signed-in user.
 
@@ -80,12 +80,12 @@ Run this block after a successful install. It checks the installed signature, re
 )
 ```
 
-Expect a zero exit status, a version and the helper's process ID. If any check fails, use [Troubleshooting](README.md#troubleshooting-and-removal). Report what passed and what remains unverified.
+Expect a zero exit status, a version and the helper's process ID. If any check fails, use [Troubleshooting](docs/guide.md#troubleshooting-and-removal). Report what passed and what remains unverified.
 
 Tell the user the installed version, where you kept the checkout and how to get started.
 
 1. Click the **winking stack** in the menu bar, then **… → Try Widgets for 10 Seconds** for an unlocked preview.
-2. Use **View Catalogue** to pin widgets, the switches to hide them and **Edit Layout** to move them. Settings save automatically. The [first layout guide](README.md#first-layout) shows the controls.
+2. Use **View Catalogue** to pin widgets, the switches to hide them and **Edit Layout** to move them. Settings save automatically. The [first layout guide](docs/guide.md#first-layout) shows the controls.
 3. **… → Quit Witty** stops it until reopened or the next login. To remove the app and login job, run `./uninstall.sh` from the checkout. Preferences and files in `~/Library/Application Support/Witty/Widgets/` remain.
 
 Leave the user's pins, account connections and custom widgets alone unless requested. The in-app **Agent** button is for [creating widgets](docs/custom-widgets.md) after installation.
