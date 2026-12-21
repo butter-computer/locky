@@ -6,6 +6,18 @@
 
 Locky puts interactive widgets on the lock screen of a signed-in Mac. Pick from 34 built-in widgets in the menu bar, drag them into place over your wallpaper, and try their click actions without locking your Mac.
 
+## Install with a coding agent
+
+Paste this into a coding agent that can run commands **on your Mac** and read this repository.
+
+```text
+Install Locky on this Mac from https://github.com/butter-computer/locky. Read agent-install.md first and follow it. Explain the permissions and data use before installing, verify the app and watchdog, then show me how to preview my widgets. Keep my Mac unlocked.
+```
+
+The [agent installation guide](agent-install.md) covers macOS prompts, verification and removal. **Agents handling an install request should start there.** Prefer Terminal? [Install from source](#install-from-source).
+
+Locky builds locally and runs under your account without `sudo`. The build has an ad hoc signature and no Apple notarization. Your layout stays on your Mac. The default Weather widget contacts Open-Meteo, and optional online widgets contact their own providers. [See what each widget uses](#widgets-and-data).
+
 ![Locky layout editor showing five widgets beside the theme and accent controls](docs/images/layout.png)
 
 > [!IMPORTANT]
@@ -21,7 +33,9 @@ cd locky
 ./install.sh
 ```
 
-The installer builds and ad hoc signs Locky for your Mac, runs the tests, installs `~/Applications/Locky.app` and registers a per-user login agent. Run it as your usual user. Tests may briefly show the editor and preview widgets. They leave the Mac unlocked.
+The installer builds and signs Locky locally, runs the tests, installs `~/Applications/Locky.app` and registers a per-user login agent. Run it as your usual user. Tests may briefly show the editor and preview widgets. They leave the Mac unlocked. If you see a warning, [check the prompt guide](agent-install.md#macos-prompts) before proceeding.
+
+Once installed, click the winking stack in the menu bar and choose **… → Try Widgets for 10 Seconds**. See [First layout](#first-layout) to change the defaults.
 
 Upgrading from **LockWidgets** automatically imports your layout and preferences on first launch. The installer archives the previous app and agent under `.build/legacy.*` after Locky starts. The old preferences remain available.
 
