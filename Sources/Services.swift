@@ -23,7 +23,9 @@ struct Wallpaper {
         for y in stride(from: 0, to: cg.height, by: max(1, cg.height / 28)) {
             for x in stride(from: 0, to: cg.width, by: max(1, cg.width / 40)) {
                 guard let c = sample.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
-                buckets[Int(c.hueComponent * 36) % 36] += c.saturationComponent * c.brightnessComponent
+                let hue = c.hueComponent
+                guard (0...1).contains(hue) else { continue }
+                buckets[Int(hue * 36) % 36] += c.saturationComponent * c.brightnessComponent
             }
         }
         if let i = buckets.indices.max(by: { buckets[$0] < buckets[$1] }), buckets[i] > 2 {
@@ -38,7 +40,8 @@ enum Providers {
     static func run(_ paths: [String], _ args: [String], timeout: TimeInterval = 12, limit: Int = 2_097_152)
         -> Data?
     {
-        guard let path = paths.first(where: FileManager.default.isExecutableFile(atPath:)) else { return nil }
+        guard !Task.isCancelled, let path = paths.first(where: FileManager.default.isExecutableFile(atPath:))
+        else { return nil }
         let task = Process()
         let pipe = Pipe()
         task.executableURL = URL(fileURLWithPath: path)
@@ -64,7 +67,7 @@ enum Providers {
         let end = ProcessInfo.processInfo.systemUptime + timeout
         var bytes = [UInt8](repeating: 0, count: 16384)
         var data = Data()
-        while ProcessInfo.processInfo.systemUptime < end {
+        while !Task.isCancelled && ProcessInfo.processInfo.systemUptime < end {
             let count = Darwin.read(fd, &bytes, bytes.count)
             if count > 0 {
                 guard data.count + count <= limit else { return nil }
@@ -139,7 +142,7 @@ enum Providers {
     }
 
     static func fetch(_ url: String) async -> [String: Any] {
-        guard let url = URL(string: url) else { return [:] }
+        guard !Task.isCancelled, let url = URL(string: url) else { return [:] }
         let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForResource = 20
@@ -286,7 +289,11 @@ struct PendingRequests {
         return id
     }
 
-    mutating func invalidate(_ kind: WidgetKind) { tokens[kind] = nil }
+    // A GitHub request can still be serving other visible pins.
+    @discardableResult mutating func invalidate(_ kind: WidgetKind) -> UUID? {
+        guard let id = tokens.removeValue(forKey: kind), !tokens.values.contains(id) else { return nil }
+        return id
+    }
 
     mutating func finish(_ id: UUID, results: [WidgetKind: Reading]) -> [WidgetKind: Reading] {
         let accepted = results.filter { tokens[$0.key] == id }
@@ -298,8 +305,9 @@ struct PendingRequests {
 final class Feed: NSObject, ObservableObject {
     @Published var values: [WidgetKind: Reading] = [:]
     @Published var wallpaper = Wallpaper()
-    private var modified = [WidgetKind: Date]()
+    private var modified = [WidgetKind: ContinuousClock.Instant]()
     private var pending = PendingRequests()
+    private var jobs: [UUID: Task<[WidgetKind: Reading], Never>] = [:]
     private let network = NWPathMonitor()
     private var enabled = Set<WidgetKind>()
     private var city: City?
@@ -330,7 +338,7 @@ final class Feed: NSObject, ObservableObject {
         let fallback = Wallpaper(
             color: Color(nsColor: fill?.blended(withFraction: 0.32, of: .white) ?? .controlAccentColor))
         let url = Self.currentImage(desktop, bookmark: UserDefaults.standard.data(forKey: "previewBookmark"))
-        if !force && lastArt == url && (loadingWallpaper || wallpaper.image != nil) { return }
+        if lastArt == url && (loadingWallpaper || (!force && wallpaper.image != nil)) { return }
         let changed = lastArt != url
         lastArt = url
         let token = UUID()
@@ -389,7 +397,7 @@ final class Feed: NSObject, ObservableObject {
         }
         var next = values
         for kind in invalid {
-            pending.invalidate(kind)
+            if let id = pending.invalidate(kind) { jobs.removeValue(forKey: id)?.cancel() }
             modified[kind] = nil
             if kind != .network { next[kind] = nil }
         }
@@ -401,9 +409,10 @@ final class Feed: NSObject, ObservableObject {
             next[.music] = Reading("Idle", "Now playing")
         }
         if values != next { values = next }
-        func due(_ k: WidgetKind, _ seconds: Double) -> Bool {
-            enabled.contains(k) && !pending.contains(k)
-                && (force || -(modified[k] ?? .distantPast).timeIntervalSinceNow >= seconds)
+        func due(_ k: WidgetKind, _ seconds: Int) -> Bool {
+            guard enabled.contains(k), !pending.contains(k) else { return false }
+            guard !force, let previous = modified[k] else { return true }
+            return previous.duration(to: .now) >= .seconds(seconds)
         }
         let gh = Set(enabled.filter { $0.section == .github && due($0, 300) })
         if !gh.isEmpty { request(gh) { Providers.github(gh) } }
@@ -426,13 +435,21 @@ final class Feed: NSObject, ObservableObject {
         fetch: @escaping () async -> [WidgetKind: Reading]
     ) {
         let id = pending.begin(kinds)
+        let job = Task.detached(priority: .utility) { await fetch() }
+        jobs[id] = job
         Task { @MainActor [weak self] in
-            let results = await Task.detached(priority: .utility) { await fetch() }.value
+            let results = await job.value
             guard let self else { return }
+            self.jobs[id] = nil
             let accepted = self.pending.finish(id, results: results)
             guard !accepted.isEmpty else { return }
-            for key in accepted.keys { self.modified[key] = Date() }
+            for key in accepted.keys { self.modified[key] = .now }
             self.values.merge(accepted) { _, new in new }
         }
+    }
+
+    deinit {
+        network.cancel()
+        for job in jobs.values { job.cancel() }
     }
 }

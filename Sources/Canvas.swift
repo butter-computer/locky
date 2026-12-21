@@ -15,9 +15,10 @@ struct LayoutCanvas: View {
                     start = tile
                     settings.selected = tile.id
                 }
-                guard var t = start, t.id == tile.id, unit.isFinite, unit > 0 else { return }
-                let dx = Int((value.translation.width / unit).rounded())
-                let dy = Int((value.translation.height / unit).rounded())
+                guard var t = start, t.id == tile.id,
+                    let dx = Grid.dragCells(value.translation.width, unit: unit),
+                    let dy = Grid.dragCells(value.translation.height, unit: unit)
+                else { return }
                 if resize {
                     t.width = max(11, min(26, t.width + (abs(dx) >= abs(dy) ? dx : dy)))
                 } else {

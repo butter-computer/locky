@@ -75,6 +75,13 @@ struct WidgetLibrary {
     func install(_ source: URL, replace: Bool) throws -> String {
         let (data, widget) = try Self.read(source)
         try ensureFolder()
+        // Serialize the capacity check and rename across simultaneous CLI installs.
+        let directory = open(folder.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard directory >= 0 else { throw WidgetError("Cannot open the widgets directory.") }
+        defer { close(directory) }
+        guard flock(directory, LOCK_EX | LOCK_NB) == 0 else {
+            throw WidgetError("Widget library busy. Retry the installation.")
+        }
         let destination = folder.appendingPathComponent(widget.id + ".json")
         let existing = try FileManager.default.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles

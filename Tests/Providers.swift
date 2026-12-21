@@ -3,14 +3,14 @@ import Foundation
 func checkProviders() {
     var pending = PendingRequests()
     let batch = pending.begin([.pulls, .reviews])
-    pending.invalidate(.pulls)
+    check(pending.invalidate(.pulls) == nil, "keep shared batch alive")
     let fresh = pending.begin([.pulls])
     let sample = Reading("1", "Open")
     let accepted = pending.finish(batch, results: [.pulls: sample, .reviews: sample])
     check(accepted == [.reviews: sample] && pending.contains(.pulls), "drop stale results by widget")
     check(pending.finish(fresh, results: [.pulls: sample]) == [.pulls: sample], "accept latest response")
     let old = pending.begin([.weather])
-    pending.invalidate(.weather)
+    check(pending.invalidate(.weather) == old, "cancel unused batch")
     check(pending.finish(old, results: [.weather: sample]).isEmpty, "ignore a hidden or replaced city")
 
     for temp in [Double.nan, .infinity, -1e20, 200] {

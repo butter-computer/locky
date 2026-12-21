@@ -24,7 +24,7 @@ func checkRecovery() {
         Design(tiles: [a], target: Date(timeIntervalSinceReferenceDate: 1e200)),
         Design(tiles: [a], focusEnd: Date(timeIntervalSinceReferenceDate: 1e200)),
     ]
-    for bytes in invalid.map({ try! JSONEncoder().encode($0) }) + [Data("{".utf8)] {
+    for bytes in invalid.map({ try! JSONEncoder().encode($0) }) + [Data("{".utf8), Data(count: 65537)] {
         prefs.set(bytes, forKey: "design.v1")
         let settings = WidgetSettings(defaults: prefs)
         check(settings.recoveryNeeded && settings.design.tiles.isEmpty, "fail closed on damaged layout")

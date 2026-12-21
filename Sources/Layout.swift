@@ -62,6 +62,11 @@ enum Grid {
     static let login = CGRect(x: 44, y: 60, width: 32, height: 20)
 
     static func unit(_ size: CGSize) -> CGFloat { min(size.width / 120, size.height / 80) }
+    static func dragCells(_ distance: CGFloat, unit: CGFloat) -> Int? {
+        guard distance.isFinite, unit.isFinite, unit > 0 else { return nil }
+        return Int(min(size.width, max(-size.width, distance / unit)).rounded())
+    }
+
     static func point(_ tile: Tile, in size: CGSize) -> CGPoint {
         let scale = unit(size)
         return CGPoint(
@@ -146,10 +151,14 @@ struct Design: Codable, Equatable {
     }
 
     static func load(_ defaults: UserDefaults) -> Design {
-        if defaults.object(forKey: "design.v1") != nil {
-            guard let data = defaults.data(forKey: "design.v1"),
+        restore(defaults) ?? Design(tiles: [])
+    }
+
+    static func restore(_ defaults: UserDefaults) -> Design? {
+        if let raw = defaults.object(forKey: "design.v1") {
+            guard let data = raw as? Data, data.count <= 65536,
                 var saved = try? JSONDecoder().decode(Self.self, from: data), saved.valid
-            else { return Design(tiles: []) }
+            else { return nil }
             saved.limitText()
             return saved
         }
@@ -197,11 +206,12 @@ final class WidgetSettings: ObservableObject {
         motion = defaults.object(forKey: "animateWidgets") as? Bool ?? true
         clicks = defaults.object(forKey: "interactiveWidgets") as? Bool ?? true
         showWallpaper = defaults.object(forKey: "showWallpaper") as? Bool ?? false
-        design = Design.load(defaults)
-        if let raw = defaults.object(forKey: "design.v1"), design.tiles.isEmpty {
-            let saved = (raw as? Data).flatMap { try? JSONDecoder().decode(Design.self, from: $0) }
-            recoveryNeeded = saved?.valid != true
-            if recoveryNeeded { defaults.set(raw, forKey: "design.recovery") }
+        if let saved = Design.restore(defaults) {
+            design = saved
+        } else {
+            design = Design(tiles: [])
+            recoveryNeeded = true
+            defaults.set(defaults.object(forKey: "design.v1"), forKey: "design.recovery")
         }
     }
 
