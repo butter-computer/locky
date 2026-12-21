@@ -1,5 +1,6 @@
 // Appended only to temporary starter copies by check-web.zsh. WebKit suspends
-// hidden pages, so seek the actual CSS animation timeline between two frames.
+// hidden pages differently across macOS versions. Check the applied loop and
+// keyframes independently of when the compositor publishes its first frame.
 (() => {
   function expect(condition, description) {
     if (!condition) throw Error(description);
@@ -11,12 +12,19 @@
   }
   function motion(selector) {
     const element = find(selector);
-    const movement = element.getAnimations().find((a) => a.effect.getTiming().iterations === Infinity);
-    expect(movement && movement.playState === 'running', selector + ' missing idle loop');
-    movement.currentTime = 0;
-    const first = getComputedStyle(element).transform;
-    movement.currentTime = 630;
-    expect(getComputedStyle(element).transform !== first, selector + ' frame did not change');
+    const style = getComputedStyle(element);
+    expect(
+      style.animationPlayState === 'running' && style.animationIterationCount === 'infinite',
+      selector + ' missing idle loop',
+    );
+    expect(parseFloat(style.animationDuration) > 0, selector + ' missing duration');
+    const loop = Array.from(document.getElementById('style').sheet.cssRules).find(
+      (rule) => rule.type === CSSRule.KEYFRAMES_RULE && rule.name === style.animationName,
+    );
+    expect(
+      loop && Array.from(loop.cssRules).some((frame) => frame.style.transform),
+      selector + ' missing transform keyframes',
+    );
     document.documentElement.dataset.motion = 'off';
     expect(getComputedStyle(element).animationPlayState === 'paused', selector + ' ignored reduced motion');
     document.documentElement.dataset.motion = 'on';
@@ -60,6 +68,7 @@
           break;
         case 'sea':
           motion('#dolphin');
+          find('#dolphin').getAnimations()[0].currentTime = 2500;
           tap(111, 68);
           expect(find('#dolphin').getAnimations()[0].currentTime < 50, 'jump restart');
           Locky.motion = false;
