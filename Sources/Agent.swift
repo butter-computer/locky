@@ -44,11 +44,8 @@ struct AgentButton: View {
 
     private var animate: Bool { motion && !reduceMotion }
     private var symbol: String {
-        switch copied {
-        case true: "checkmark.circle.fill"
-        case false: "exclamationmark.triangle"
-        case nil: "doc.on.doc"
-        }
+        guard let copied else { return "doc.on.doc" }
+        return copied ? "checkmark.circle.fill" : "exclamationmark.triangle"
     }
 
     private var copyIcon: some View {
