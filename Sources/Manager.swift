@@ -70,23 +70,21 @@ private struct PinnedRow: View {
 }
 
 enum CatalogFilter: Hashable {
-    case all, personal
+    case all
     case section(SectionKind)
 
-    var showsLibrary: Bool { self == .personal || self == .section(.custom) }
+    static let sections: [SectionKind] = [.mac, .custom, .github, .time]
 
     func widgets(matching search: String = "") -> [WidgetKind] {
         let library = WidgetLibrary.current
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        let installed = library.widgets.values.sorted { $0.id < $1.id }
+        let installed = library.widgets.keys.sorted().map(WidgetKind.custom)
         let candidates: [WidgetKind]
         switch self {
         case .all:
-            candidates = WidgetKind.allCases + installed.map { .custom($0.id) }
-        case .personal:
-            candidates = installed.filter { !WidgetStarters.isOriginal($0) }.map { .custom($0.id) }
+            candidates = WidgetKind.allCases + installed
         case .section(.custom):
-            candidates = installed.map { .custom($0.id) }
+            candidates = installed
         case .section(let section):
             candidates = WidgetKind.allCases.filter { $0.section == section }
         }
@@ -115,14 +113,13 @@ struct Catalog: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 TextField(category == .all ? "Search \(total) widgets" : "Search widgets", text: $search)
-                    .textFieldStyle(
-                        .roundedBorder)
+                    .textFieldStyle(.roundedBorder)
                 Picker("Category", selection: $category) {
                     Text("All").tag(CatalogFilter.all)
-                    Text("Personal").tag(CatalogFilter.personal)
-                    Divider()
-                    ForEach(SectionKind.allCases, id: \.self) { Text($0.rawValue).tag(CatalogFilter.section($0)) }
-                }.labelsHidden().frame(width: 104)
+                    ForEach(CatalogFilter.sections, id: \.self) {
+                        Text($0.rawValue).tag(CatalogFilter.section($0))
+                    }
+                }.labelsHidden().frame(width: 94)
             }
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -152,17 +149,11 @@ struct Catalog: View {
             .overlay {
                 if results.isEmpty {
                     VStack(spacing: 10) {
-                        if category.showsLibrary && search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                        {
-                            Text(category == .personal ? "No personal widgets yet" : "No custom widgets yet").font(
-                                .headline)
-                            Text(
-                                category == .personal
-                                    ? "Widgets you or your agent create or customize appear here."
-                                    : "Copy the Agent prompt from Locky’s menu to create one."
-                            )
-                            .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                            .padding(.horizontal)
+                        if category == .section(.custom) && library.widgets.isEmpty {
+                            Text("No custom widgets yet").font(.headline)
+                            Text("Copy the Agent prompt from Locky’s menu to create one.")
+                                .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                                .padding(.horizontal)
                         } else {
                             Text("No matching widgets").font(.headline)
                         }
@@ -174,7 +165,7 @@ struct Catalog: View {
                 }
             }
             .background(.primary.opacity(0.045)).clipShape(RoundedRectangle(cornerRadius: 12))
-            if let problem = library.errors.first, category.showsLibrary {
+            if let problem = library.errors.first, category == .section(.custom) {
                 Label(problem, systemImage: "exclamationmark.triangle")
                     .lineLimit(2).font(.subheadline).foregroundStyle(.orange).frame(height: 30).help(problem)
             } else {

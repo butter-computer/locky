@@ -1,31 +1,5 @@
 import AppKit
 
-enum WidgetStarters {
-    static let names = ["Breeze", "Afterglow", "Miso", "Orbit", "Pressing", "Swell"]
-
-    static func folder(_ name: String) -> URL? {
-        #if TESTS
-            return URL(fileURLWithPath: "Examples", isDirectory: true).appendingPathComponent(name.lowercased())
-        #else
-            return Bundle.main.url(forResource: name, withExtension: nil)
-        #endif
-    }
-
-    // Compare decoded content once per starter, so JSON formatting and key order don't affect the filter.
-    private static let originals: [String: CustomWidget] = {
-        var widgets: [String: CustomWidget] = [:]
-        for name in names {
-            guard let url = folder(name), let (_, widget) = try? WebTools.package(url) else { continue }
-            widgets[widget.id] = widget
-        }
-        return widgets
-    }()
-
-    static func isOriginal(_ widget: CustomWidget) -> Bool {
-        originals[widget.id] == widget
-    }
-}
-
 struct WidgetLibrary {
     static let user = WidgetLibrary(
         folder: FileManager.default.homeDirectoryForCurrentUser
@@ -98,7 +72,7 @@ struct WidgetLibrary {
         return true
     }
 
-    func install(_ source: URL, replace: Bool) throws -> CustomWidget {
+    func install(_ source: URL, replace: Bool) throws -> String {
         let (data, widget) = try Self.read(source)
         try ensureFolder()
         let destination = folder.appendingPathComponent(widget.id + ".json")
@@ -124,6 +98,6 @@ struct WidgetLibrary {
         guard renamex_np(temp.path, destination.path, exists ? 0 : UInt32(RENAME_EXCL)) == 0 else {
             throw WidgetError("Could not install \(widget.id). Check folder permissions and ID collisions.")
         }
-        return widget
+        return widget.id
     }
 }

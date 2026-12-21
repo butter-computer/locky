@@ -34,12 +34,12 @@ enum WidgetCommand {
     static func execute(_ args: [String], library: WidgetLibrary) throws -> String {
         if args.isEmpty || args == ["--help"] { return usage }
         if (2...3).contains(args.count) && args.first == "init" {
-            let examples = WidgetStarters.names
+            let examples = ["Breeze", "Afterglow", "Miso", "Orbit", "Pressing", "Swell"]
             let requested = args.count == 3 ? args[2] : "Breeze"
             guard let name = examples.first(where: { $0.lowercased() == requested.lowercased() }) else {
                 throw WidgetError("Choose a starter from " + examples.joined(separator: ", "))
             }
-            guard let starter = WidgetStarters.folder(name) else {
+            guard let starter = Bundle.main.url(forResource: name, withExtension: nil) else {
                 throw WidgetError("Starter missing. Use the installed Locky app or Examples in the repo.")
             }
             try FileManager.default.copyItem(at: starter, to: URL(fileURLWithPath: args[1], isDirectory: true))
@@ -66,9 +66,8 @@ enum WidgetCommand {
             return "Valid widget — \(widget.id) (\(widget.type.rawValue))"
         }
         if args.first == "install", args.count == 2 || (args.count == 3 && args.last == "--replace") {
-            let widget = try library.install(URL(fileURLWithPath: args[1]), replace: args.count == 3)
-            let category = WidgetStarters.isOriginal(widget) ? "Custom" : "Personal"
-            return "Installed \(widget.id). Open Locky → View All → \(category) to pin it."
+            let id = try library.install(URL(fileURLWithPath: args[1]), replace: args.count == 3)
+            return "Installed \(id). Open Locky → View All → Custom to pin it."
         }
         throw WidgetError(usage)
     }
