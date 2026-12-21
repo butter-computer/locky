@@ -4,7 +4,7 @@ func checkCustomWidgets() throws {
     let fs = FileManager.default
     let root = fs.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     let library = WidgetLibrary(folder: root.appendingPathComponent("Widgets", isDirectory: true))
-    let suite = "com.buttercomputer.Locky.Custom." + UUID().uuidString
+    let suite = "com.buttercomputer.Witty.Custom." + UUID().uuidString
     let prefs = UserDefaults(suiteName: suite)!
     defer {
         try? fs.removeItem(at: root)
@@ -86,6 +86,7 @@ func checkCustomWidgets() throws {
     check(
         settings.design.tile(kind) == nil && library.scan().widgets.count == 3, "unpin preserves installed files")
     try checkCatalogFilters(in: library, root: root)
+    try checkUpgrade(root: root)
     print("Custom widgets passed: examples, install, pinning, updates, click details, validation and recovery")
 }
 
@@ -111,4 +112,30 @@ private func checkCatalogFilters(in library: WidgetLibrary, root: URL) throws {
         check(!expected.isEmpty && CatalogFilter.section(section).widgets() == expected, section.rawValue)
     }
     print("Catalog filters passed for All, Mac, Custom, GitHub and Time")
+}
+
+private func checkUpgrade(root: URL) throws {
+    let source = WidgetLibrary(folder: root.appendingPathComponent("Previous"))
+    let target = WidgetLibrary(folder: root.appendingPathComponent("Upgraded"))
+    try source.ensureFolder()
+    let file = source.folder.appendingPathComponent("miso.json")
+    _ = try WebTools.pack(URL(fileURLWithPath: "Examples/miso"), to: file)
+    let expected = try WidgetLibrary.read(file).1
+    let old = try String(contentsOf: file, encoding: .utf8)
+        .replacingOccurrences(of: "Witty", with: "Previous")
+        .replacingOccurrences(of: "witty:update", with: "previous:update")
+    try Data(old.utf8).write(to: file)
+    _ = try source.install(URL(fileURLWithPath: "Examples/reading-goal.json"), replace: false)
+    for _ in 0..<2 { try Upgrade.copyWidgets(from: source.folder, name: "Previous", to: target) }
+    let imported = target.scan()
+    check(imported.widgets["miso"] == expected, "upgrade animated widget API and event")
+    check(imported.widgets["reading-goal"] == source.scan().widgets["reading-goal"], "preserve native widgets")
+    check((try? String(contentsOf: file, encoding: .utf8)) == old, "source files untouched")
+    let edited = target.folder.appendingPathComponent("miso.json")
+    try Data(old.utf8).write(to: edited)
+    check(
+        (try? Upgrade.copyWidgets(from: source.folder, name: "Previous", to: target)) == nil,
+        "reject conflicting IDs")
+    check((try? String(contentsOf: edited, encoding: .utf8)) == old, "preserve conflicting edits")
+    print("Upgrade passed for native and animated widgets, retries and conflicting IDs")
 }

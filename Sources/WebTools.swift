@@ -110,7 +110,7 @@ enum WebTools {
                 try await render(args)
                 exit(0)
             } catch {
-                FileHandle.standardError.write(Data(("Locky — " + error.localizedDescription + "\n").utf8))
+                FileHandle.standardError.write(Data(("Witty — " + error.localizedDescription + "\n").utf8))
                 exit(1)
             }
         }

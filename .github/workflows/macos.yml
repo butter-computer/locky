@@ -24,14 +24,14 @@ jobs:
       - name: Run isolated regression tests
         run: ./test.sh --model
       - name: Stress layouts, widget installation and provider interleavings
-        run: .build/LockyTests --test --stress
+        run: .build/WittyTests --test --stress
       - name: Build and verify signature
         run: ./build.sh
       - name: Check bundled widget guide and examples
         run: |
-          locky=.build/Locky.app/Contents/MacOS/Locky
-          "$locky" widgets guide | grep "Version 1 fields"
-          "$locky" widgets guide | grep "Version 2 web widgets"
-          for widget in Examples/*.json; do "$locky" widgets validate "$widget"; done
+          witty=.build/Witty.app/Contents/MacOS/Witty
+          "$witty" widgets guide | grep "Version 1 fields"
+          "$witty" widgets guide | grep "Version 2 web widgets"
+          for widget in Examples/*.json; do "$witty" widgets validate "$widget"; done
       - name: Render web widgets and verify click targets offline
         run: ./Scripts/check-web.zsh

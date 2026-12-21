@@ -2,22 +2,35 @@
 set -eu
 cd "${0:A:h}"
 source Scripts/session.zsh
-[[ $# == 0 || ( $# == 1 && "$1" == --test ) ]] || { echo "Usage: ./install.sh [--test]" >&2; exit 2; }
+oldName=LockWidgets
+legacy=local.nihal.LockWidgets
+if [[ $# == 2 && "${1:-}" == --upgrade-from ]]; then
+    oldName="${2:t:r}"
+    if [[ ! "$oldName" =~ '^[A-Za-z][A-Za-z0-9]{0,39}$' || "${oldName:l}" == witty ||
+          "$2" != "$HOME/Applications/$oldName.app" || ! -f "$2/Contents/Resources/CustomWidgets.txt" ||
+          ! -f "$2/Contents/Resources/Miso/widget.json" || ! -x "$2/Contents/MacOS/$oldName" ]]; then
+        echo "Choose the previous widget app in ~/Applications." >&2
+        exit 2
+    fi
+    legacy="com.buttercomputer.$oldName"
+elif [[ $# != 0 && ( $# != 1 || "${1:-}" != --test ) ]]; then
+    echo "Usage: ./install.sh [--test | --upgrade-from PREVIOUS_APP_PATH]" >&2
+    exit 2
+fi
+oldApp="$HOME/Applications/$oldName.app"
+oldAgent="$HOME/Library/LaunchAgents/$legacy.plist"
 ./build.sh
 ./test.sh
 if [[ "${1:-}" == --test ]]; then exit 0; fi
 
-legacy=local.nihal.LockWidgets
-oldApp="$HOME/Applications/LockWidgets.app"
-oldAgent="$HOME/Library/LaunchAgents/$legacy.plist"
-validate_install "$app" "$agent" "$label" Locky
-validate_install "$oldApp" "$oldAgent" "$legacy" LockWidgets
+validate_install "$app" "$agent" "$label" Witty
+validate_install "$oldApp" "$oldAgent" "$legacy" "$oldName"
 mkdir -p "$HOME/Applications" "$HOME/Library/LaunchAgents"
-stage=$(mktemp -d "$HOME/Applications/.locky.XXXXXXXX")
+stage=$(mktemp -d "$HOME/Applications/.witty.XXXXXXXX")
 plist="$stage/$label.plist"
-ditto .build/Locky.app "$stage/Locky.app"
-codesign --verify --deep --strict "$stage/Locky.app"
-write_launch_agent "$plist" "$label" "$app/Contents/MacOS/Locky"
+ditto .build/Witty.app "$stage/Witty.app"
+codesign --verify --deep --strict "$stage/Witty.app"
+write_launch_agent "$plist" "$label" "$app/Contents/MacOS/Witty"
 
 wasLoaded=0
 legacyLoaded=0
@@ -26,10 +39,10 @@ job_loaded "$legacy" && legacyLoaded=1
 rollback() {
     set +e
     if [[ ! -e "$plist" ]]; then
-        stop_install "$label" "$app/Contents/MacOS/Locky"
+        stop_install "$label" "$app/Contents/MacOS/Witty"
         mv "$agent" "$plist"
     fi
-    if [[ ! -e "$stage/Locky.app" ]]; then mv "$app" "$stage/Locky.app"; fi
+    if [[ ! -e "$stage/Witty.app" ]]; then mv "$app" "$stage/Witty.app"; fi
     if [[ -e "$stage/previous" ]]; then mv "$stage/previous" "$app"; fi
     if [[ -f "$stage/previous.plist" ]]; then mv "$stage/previous.plist" "$agent"; fi
     if (( wasLoaded )) && ! job_loaded "$label"; then launchctl bootstrap "$domain" "$agent"; fi
@@ -37,32 +50,35 @@ rollback() {
     echo "Installation failed. Staging files retained in $stage" >&2
 }
 trap rollback EXIT
-stop_install "$label" "$app/Contents/MacOS/Locky"
-stop_install "$legacy" "$oldApp/Contents/MacOS/LockWidgets"
+stop_install "$label" "$app/Contents/MacOS/Witty"
+stop_install "$legacy" "$oldApp/Contents/MacOS/$oldName"
+if [[ "${1:-}" == --upgrade-from ]]; then
+    "$stage/Witty.app/Contents/MacOS/Witty" --upgrade-from "$oldName"
+fi
 if [[ -e "$app" ]]; then mv "$app" "$stage/previous"; fi
 if [[ -f "$agent" ]]; then mv "$agent" "$stage/previous.plist"; fi
-mv "$stage/Locky.app" "$app"
+mv "$stage/Witty.app" "$app"
 mv "$plist" "$agent"
 launchctl bootstrap "$domain" "$agent"
 # The app and its helper must both be running before discarding the backup.
 check_watchdog() {
     local parent
     parent=$(launchctl print "$domain/$label" | awk '/^[[:space:]]*pid =/ {print $3; exit}')
-    [[ -n "$parent" ]] && pgrep -P "$parent" -x LockyWatchdog >/dev/null
+    [[ -n "$parent" ]] && pgrep -P "$parent" -x WittyWatchdog >/dev/null
 }
 sleep 1
 for i in {1..20}; do
     check_watchdog && break
     sleep 0.25
 done
-check_watchdog || { echo "Locky watchdog failed to start." >&2; exit 1; }
+check_watchdog || { echo "Witty watchdog failed to start." >&2; exit 1; }
 trap - EXIT
 
 # Keep the original app and agent out of LaunchServices and the login directory.
 if [[ -e "$oldApp" || -e "$oldAgent" ]]; then
     archive=$(mktemp -d "$PWD/.build/legacy.XXXXXXXX")
     if [[ -f "$oldAgent" ]]; then mv "$oldAgent" "$archive/agent.plist"; fi
-    if [[ -e "$oldApp" ]]; then mv "$oldApp" "$archive/LockWidgets.backup"; fi
+    if [[ -e "$oldApp" ]]; then mv "$oldApp" "$archive/previous.backup"; fi
     echo "Archived the previous installation in $archive"
 fi
 rm -rf "$stage"

@@ -18,7 +18,7 @@ private struct Replay {
 
 func runStress() {
     setbuf(stdout, nil)
-    let suite = "com.buttercomputer.Locky.Stress." + UUID().uuidString
+    let suite = "com.buttercomputer.Witty.Stress." + UUID().uuidString
     let defaults = UserDefaults(suiteName: suite)!
     defer { defaults.removePersistentDomain(forName: suite) }
     do { try stressLibrary() } catch { check(false, "Library stress failed — \(error)") }

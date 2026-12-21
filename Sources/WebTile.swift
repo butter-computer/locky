@@ -29,7 +29,7 @@ struct WebTile: NSViewRepresentable {
 }
 
 // A widget gets a sandboxed document, no native message handlers, and only its own feed snapshots.
-// Locky owns hit-testing, so the page never captures keyboard input or the system pointer.
+// Witty owns hit-testing, so the page never captures keyboard input or the system pointer.
 final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
     override var acceptsFirstResponder: Bool { false }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -70,7 +70,7 @@ final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
         uiDelegate = self
         setValue(false, forKey: "drawsBackground")
         WKContentRuleListStore.default().compileContentRuleList(
-            forIdentifier: "Locky-widget-v2",
+            forIdentifier: "Witty-widget-v2",
             encodedContentRuleList: Self.blockExternal
         ) { [weak self] list, _ in
             guard let self else { return }
@@ -272,7 +272,7 @@ final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
               addEventListener("message", e => {
                 if (e.source !== parent || !e.data.state) return;
                 const {state,tap} = e.data;
-                window.Locky = state;
+                window.Witty = state;
                 const attrs = document.documentElement.dataset;
                 const layout = state.stacked ? "stacked" : "wide";
                 if (attrs.layout !== layout) attrs.layout = layout;
@@ -287,7 +287,7 @@ final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
                   script.textContent = decode("\(encode(widget.js))");
                   document.body.append(script);
                 }
-                dispatchEvent(new CustomEvent("locky:update", {detail:state}));
+                dispatchEvent(new CustomEvent("witty:update", {detail:state}));
                 parent.postMessage("widget-ready","*");
                 if (tap && state.interactive) {
                   const x=tap.x*innerWidth, y=tap.y*innerHeight;

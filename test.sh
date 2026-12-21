@@ -6,5 +6,5 @@ xcrun clang -Wall -Wextra -Werror Tests/WatchdogTiming.c -o .build/WatchdogTimin
 .build/WatchdogTiming
 flags=()
 if [[ "${1:-}" == --profile ]]; then flags+=(-O); fi
-xcrun swiftc "${flags[@]}" -warnings-as-errors -j4 -D TESTS -target "$(uname -m)-apple-macosx14.0" Sources/*.swift Tests/*.swift -o .build/LockyTests
-.build/LockyTests --test "$@"
+xcrun swiftc "${flags[@]}" -warnings-as-errors -j4 -D TESTS -target "$(uname -m)-apple-macosx14.0" Sources/*.swift Tests/*.swift -o .build/WittyTests
+.build/WittyTests --test "$@"

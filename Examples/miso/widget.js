@@ -126,7 +126,7 @@ function tail(t) {
 
 function drawCat(floor, frame, elapsed, tall) {
   const happy = elapsed >= 0 && elapsed < 1300;
-  const animated = Locky.motion;
+  const animated = Witty.motion;
   const jump = animated && happy ? [0, 3, 4, 2, 0][Math.floor(elapsed / 70)] || 0 : 0;
   const scale = tall ? 1.5 : 1;
   const x = tall ? 33 : 10;
@@ -183,7 +183,7 @@ function drawCat(floor, frame, elapsed, tall) {
 
 function paint() {
   const now = new Date();
-  const tall = Locky.stacked;
+  const tall = Witty.stacked;
   const h = tall ? 81 : 41;
   // Two pixels per unit keep the larger stacked cat aligned to the pixel grid.
   if (scene.width !== 192) scene.width = 192;
@@ -192,7 +192,7 @@ function paint() {
   c.imageSmoothingEnabled = false;
   const floor = h - 6;
   const day = now.getHours() >= 7 && now.getHours() < 18;
-  const frame = Locky.motion ? Math.floor(performance.now() / 100) : 0;
+  const frame = Witty.motion ? Math.floor(performance.now() / 100) : 0;
   const sky = c.createLinearGradient(0, 0, 0, floor);
   sky.addColorStop(0, day ? '#21599d' : '#241947');
   sky.addColorStop(0.6, day ? '#5987cc' : '#694194');
@@ -205,7 +205,7 @@ function paint() {
   }
   if (tall) {
     const streak = frame % 120;
-    if (Locky.motion && streak < 12) {
+    if (Witty.motion && streak < 12) {
       for (let j = 0; j < 5; j++) {
         rect(
           streak * 7 + j * 2 + 9,
@@ -251,9 +251,9 @@ function minuteTick() {
   timer = setTimeout(minuteTick, 60000 - (Date.now() % 60000));
 }
 function update() {
-  if (stacked === Locky.stacked && moving === Locky.motion) return;
-  stacked = Locky.stacked;
-  moving = Locky.motion;
+  if (stacked === Witty.stacked && moving === Witty.motion) return;
+  stacked = Witty.stacked;
+  moving = Witty.motion;
   clearInterval(timer);
   if (moving) {
     paint();
@@ -262,9 +262,9 @@ function update() {
     minuteTick();
   }
 }
-addEventListener('locky:update', update);
+addEventListener('witty:update', update);
 document.addEventListener('click', (event) => {
-  if (Locky.stacked ? event.clientY < 64 : event.clientX > 78) twelve = !twelve;
+  if (Witty.stacked ? event.clientY < 64 : event.clientX > 78) twelve = !twelve;
   else {
     hearts = (hearts % 3) + 1;
     petTime = performance.now();

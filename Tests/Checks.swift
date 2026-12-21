@@ -16,7 +16,7 @@ func checkLayout() {
     check(Feed.currentImage(desktop, bookmark: bookmark) == desktop, "ignore outdated manual selection")
     check(Feed.currentImage(nil, bookmark: bookmark) == nil, "no stale image when unavailable")
 
-    let suite = "com.buttercomputer.Locky.Model." + UUID().uuidString
+    let suite = "com.buttercomputer.Witty.Model." + UUID().uuidString
     let prefs = UserDefaults(suiteName: suite)!
     defer { prefs.removePersistentDomain(forName: suite) }
     prefs.set(false, forKey: "showWallpaper")

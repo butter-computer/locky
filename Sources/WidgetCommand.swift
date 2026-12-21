@@ -2,7 +2,7 @@ import AppKit
 
 enum WidgetCommand {
     static let usage = """
-        Locky custom widgets
+        Witty custom widgets
           widgets guide                    Read the format and examples
           widgets init DIR [NAME]          Copy Breeze or a named starter into a new folder
           widgets pack DIR FILE            Bundle widget.json, index.html, style.css and widget.js
@@ -26,7 +26,7 @@ enum WidgetCommand {
             print(output)
             exit(0)
         } catch {
-            FileHandle.standardError.write(Data(("Locky — " + error.localizedDescription + "\n").utf8))
+            FileHandle.standardError.write(Data(("Witty — " + error.localizedDescription + "\n").utf8))
             exit(1)
         }
     }
@@ -40,7 +40,7 @@ enum WidgetCommand {
                 throw WidgetError("Choose a starter from " + examples.joined(separator: ", "))
             }
             guard let starter = Bundle.main.url(forResource: name, withExtension: nil) else {
-                throw WidgetError("Starter missing. Use the installed Locky app or Examples in the repo.")
+                throw WidgetError("Starter missing. Use the installed Witty app or Examples in the repo.")
             }
             try FileManager.default.copyItem(at: starter, to: URL(fileURLWithPath: args[1], isDirectory: true))
             return "Created \(name) starter in \(args[1])"
@@ -51,7 +51,7 @@ enum WidgetCommand {
         }
         if args == ["guide"] {
             guard let guide else {
-                throw WidgetError("Guide missing. See docs/custom-widgets.md in the Locky repo.")
+                throw WidgetError("Guide missing. See docs/custom-widgets.md in the Witty repo.")
             }
             return try String(contentsOf: guide, encoding: .utf8)
         }
@@ -67,7 +67,7 @@ enum WidgetCommand {
         }
         if args.first == "install", args.count == 2 || (args.count == 3 && args.last == "--replace") {
             let id = try library.install(URL(fileURLWithPath: args[1]), replace: args.count == 3)
-            return "Installed \(id). Open Locky → View Catalogue → Custom to pin it."
+            return "Installed \(id). Open Witty → View Catalogue → Custom to pin it."
         }
         throw WidgetError(usage)
     }

@@ -16,7 +16,7 @@ for (let x = 0; x < 198; x += 3) {
   $('#trees').append(tree);
 }
 function draw() {
-  const { data, status } = Locky.sources.sun;
+  const { data, status } = Witty.sources.sun;
   const place = data?.[city];
   const day = place?.daily;
   const now = Date.now() / 1000;
@@ -52,7 +52,7 @@ function draw() {
   $('footer span:nth-child(2)').textContent = valid ? 'LOCAL' : '';
   $('footer span:last-child').textContent = valid ? '↓ ' + time(set) : '';
 }
-addEventListener('locky:update', draw);
+addEventListener('witty:update', draw);
 setInterval(draw, 30000);
 document.addEventListener('click', (e) => {
   const sky = e.clientX > 112;
@@ -62,7 +62,7 @@ document.addEventListener('click', (e) => {
     daylight = false;
   }
   draw();
-  if (!Locky.motion) return;
+  if (!Witty.motion) return;
   const enter = { duration: 280, easing: 'ease-out' };
   $('.disc').animate([{ transform: 'translateY(21px)' }, { transform: 'none' }], enter);
   $('.land').animate([{ transform: 'translateY(6px)' }, { transform: 'none' }], enter);

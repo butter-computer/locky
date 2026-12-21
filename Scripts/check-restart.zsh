@@ -3,7 +3,7 @@
 set -eu
 cd "${0:A:h:h}"
 source Scripts/session.zsh
-probe="com.buttercomputer.Locky.Test.$(uuidgen)"
+probe="com.buttercomputer.Witty.Test.$(uuidgen)"
 scratch=$(mktemp -d)
 cleanup_probe() {
     launchctl bootout "$domain/$probe" 2>/dev/null || true

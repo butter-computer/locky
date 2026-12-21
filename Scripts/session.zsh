@@ -1,7 +1,7 @@
 # Shared by the per-user installer and uninstaller. Refuse unrelated files.
-label=com.buttercomputer.Locky
+label=com.buttercomputer.Witty
 domain="gui/$(id -u)"
-app="$HOME/Applications/Locky.app"
+app="$HOME/Applications/Witty.app"
 agent="$HOME/Library/LaunchAgents/$label.plist"
 
 validate_install() {

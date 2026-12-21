@@ -12,9 +12,9 @@
 #include <time.h>
 #include <unistd.h>
 
-static bool is_locky(pid_t parent) {
+static bool is_witty(pid_t parent) {
     char helper[PROC_PIDPATHINFO_MAXSIZE], app[PROC_PIDPATHINFO_MAXSIZE];
-    const char suffix[] = "/Contents/Helpers/LockyWatchdog";
+    const char suffix[] = "/Contents/Helpers/WittyWatchdog";
     if (parent <= 1 || getppid() != parent ||
         proc_pidpath(getpid(), helper, sizeof(helper)) <= 0 ||
         proc_pidpath(parent, app, sizeof(app)) <= 0) return false;
@@ -23,13 +23,13 @@ static bool is_locky(pid_t parent) {
     if (n <= strlen(suffix)) return false;
     n -= strlen(suffix);
     return strcmp(helper + n, suffix) == 0 && strncmp(app, helper, n) == 0 &&
-           strcmp(app + n, "/Contents/MacOS/Locky") == 0;
+           strcmp(app + n, "/Contents/MacOS/Witty") == 0;
 }
 
 int main(void) {
     const pid_t parent = getppid();
     struct stat input;
-    if (!is_locky(parent) || fstat(STDIN_FILENO, &input) || !S_ISFIFO(input.st_mode)) return 1;
+    if (!is_witty(parent) || fstat(STDIN_FILENO, &input) || !S_ISFIFO(input.st_mode)) return 1;
 
     enum phase state = MONITORING;
     struct pollfd pipe = { .fd = STDIN_FILENO, .events = POLLIN };
@@ -52,7 +52,7 @@ int main(void) {
         state = next_phase(state, result > 0, elapsed, running);
         if (state != UNRESPONSIVE) continue;
         // Recheck both identity and pipe immediately before asking launchd to recover.
-        if (!is_locky(parent) || poll(&pipe, 1, 0) != 0 || getppid() != parent) return 0;
+        if (!is_witty(parent) || poll(&pipe, 1, 0) != 0 || getppid() != parent) return 0;
         return kill(parent, SIGKILL) == 0 ? 0 : 1;
     }
 }

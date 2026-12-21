@@ -4,7 +4,7 @@ func checkWebWidgets() throws {
     let fs = FileManager.default
     let dir = fs.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     let library = WidgetLibrary(folder: dir.appendingPathComponent("Widgets"))
-    let suite = "com.buttercomputer.Locky.Web." + UUID().uuidString
+    let suite = "com.buttercomputer.Witty.Web." + UUID().uuidString
     let prefs = UserDefaults(suiteName: suite)!
     defer {
         try? fs.removeItem(at: dir)
@@ -18,7 +18,7 @@ func checkWebWidgets() throws {
     check((try? WidgetCommand.execute(pack, library: library)) == nil, "never overwrite packed widgets")
     let (data, widget) = try WidgetLibrary.read(file)
     check(
-        widget.type == .web && widget.js?.contains("locky:update") == true
+        widget.type == .web && widget.js?.contains("witty:update") == true
             && widget.css?.contains("@keyframes") == true, "pack code")
     let source = widget.sources!.first!
     check(source.name == "weather" && source.refreshSeconds == 1200, "source configuration")

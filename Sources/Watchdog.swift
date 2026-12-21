@@ -31,7 +31,7 @@ final class Watchdog {
             guard let executable = Bundle.main.executableURL else { return }
             let child = Process()
             child.executableURL = executable.deletingLastPathComponent().deletingLastPathComponent()
-                .appendingPathComponent("Helpers/LockyWatchdog")
+                .appendingPathComponent("Helpers/WittyWatchdog")
             let pipe = Pipe()
             let fd = pipe.fileHandleForWriting.fileDescriptor
             guard fcntl(fd, F_SETNOSIGPIPE, 1) == 0, fcntl(fd, F_SETFL, O_NONBLOCK) == 0 else { return }

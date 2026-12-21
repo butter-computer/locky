@@ -9,7 +9,7 @@ let index = 0,
   hour = null;
 const chart = $('.chart');
 function render() {
-  const { status, data } = Locky.sources.weather;
+  const { status, data } = Witty.sources.weather;
   const [key, label, unit, art] = metrics[index];
   const hours = data?.hourly?.[key];
   const series = Array.isArray(hours) ? hours.slice(0, 10) : [];
@@ -55,7 +55,7 @@ document.addEventListener('click', (e) => {
     e.clientY >= bounds.top - 2 &&
     e.clientY <= bounds.bottom + 3
   ) {
-    const count = Math.min(10, Locky.sources.weather.data.hourly[metrics[index][0]].length);
+    const count = Math.min(10, Witty.sources.weather.data.hourly[metrics[index][0]].length);
     const nearest = Math.round(
       Math.min(1, Math.max(0, (((e.clientX - bounds.left) / bounds.width) * 64 - 3) / 58)) * (count - 1),
     );
@@ -65,10 +65,10 @@ document.addEventListener('click', (e) => {
     hour = null;
   }
   render();
-  if (Locky.motion)
+  if (Witty.motion)
     $('#change').animate([{ transform: 'translateY(5px)' }, { transform: 'none' }], {
       duration: 210,
       easing: 'ease-out',
     });
 });
-addEventListener('locky:update', render);
+addEventListener('witty:update', render);

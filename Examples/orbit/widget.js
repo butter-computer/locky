@@ -17,7 +17,7 @@ $('.sky').style.background = Array.from(
     '%,#bfdeff 0 .4px,transparent .8px)',
 ).join(',');
 function draw() {
-  const { data, status } = Locky.sources.orbit;
+  const { data, status } = Witty.sources.orbit;
   const [key, unit, label] = fields[metric];
   const value = data?.[key];
   const valid = Number.isFinite(value);
@@ -48,14 +48,14 @@ function draw() {
   $('em').textContent = coordinate(data?.latitude, 'S', 'N');
   $('em:last-child').textContent = coordinate(data?.longitude, 'W', 'E');
 }
-addEventListener('locky:update', draw);
+addEventListener('witty:update', draw);
 setInterval(draw, 30000);
 document.addEventListener('click', (e) => {
   const switchView = e.clientX < 88 || e.target.closest('.atlas');
   if (switchView) map = !map;
   else metric = (metric + 1) % fields.length;
   draw();
-  if (!Locky.motion) return;
+  if (!Witty.motion) return;
   const timing = { duration: 245, easing: 'ease-out' };
   if (!switchView) $('section').animate([{ transform: 'translateY(4px)' }, { transform: 'none' }], timing);
   else if (!map) $('.iss').animate([{ translate: '-18px 7px' }, { translate: '0 0' }], timing);

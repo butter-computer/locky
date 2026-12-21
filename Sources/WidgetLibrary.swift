@@ -3,8 +3,8 @@ import AppKit
 struct WidgetLibrary {
     static let user = WidgetLibrary(
         folder: FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/Locky/Widgets", isDirectory: true))
-    static let changed = Notification.Name("com.buttercomputer.Locky.widgetsChanged")
+            .appendingPathComponent("Library/Application Support/Witty/Widgets", isDirectory: true))
+    static let changed = Notification.Name("com.buttercomputer.Witty.widgetsChanged")
     let folder: URL
 
     struct Snapshot: Equatable {

@@ -151,7 +151,7 @@ struct Catalog: View {
                     VStack(spacing: 10) {
                         if category == .section(.custom) && library.widgets.isEmpty {
                             Text("No custom widgets yet").font(.headline)
-                            Text("Copy the Agent prompt from Locky’s menu to create one.")
+                            Text("Copy the Agent prompt from Witty’s menu to create one.")
                                 .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
                                 .padding(.horizontal)
                         } else {
@@ -212,7 +212,7 @@ struct Manager: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack(spacing: 10) {
-                Text(settings.catalog ? "Widget Catalogue" : "Locky")
+                Text(settings.catalog ? "Widget Catalogue" : "Witty")
                     .font(.system(size: 17, weight: .semibold))
                     .id(settings.catalog)
                     .transition(pageTransition(catalogue: settings.catalog))
@@ -236,7 +236,7 @@ struct Manager: View {
                         } catch { NSAlert(error: error).runModal() }
                     }
                     Divider()
-                    Button("Quit Locky", action: quit).keyboardShortcut("q")
+                    Button("Quit Witty", action: quit).keyboardShortcut("q")
                 } label: {
                     Image(systemName: "ellipsis.circle").font(.system(size: 17))
                 }
@@ -298,7 +298,7 @@ struct Manager: View {
                         .contentShape(Rectangle())
                 }
                 .keyboardShortcut("[")
-                .help("Return to Locky")
+                .help("Return to Witty")
             } else {
                 HStack(spacing: 10) {
                     Button {

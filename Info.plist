@@ -3,19 +3,19 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleExecutable</key>
-	<string>Locky</string>
+	<string>Witty</string>
 	<key>CFBundleIconFile</key>
-	<string>Locky.icns</string>
+	<string>Witty.icns</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.buttercomputer.Locky</string>
+	<string>com.buttercomputer.Witty</string>
 	<key>CFBundleName</key>
-	<string>Locky</string>
+	<string>Witty</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.10.0</string>
+	<string>1.11.0</string>
 	<key>CFBundleVersion</key>
-	<string>22</string>
+	<string>23</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>LSUIElement</key>

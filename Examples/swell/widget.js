@@ -18,7 +18,7 @@ const layers = ['#54cedb', '#21a5c9', '#1372bd', '#1451ac', '#0b3683'].map((colo
   return wave;
 });
 function draw() {
-  const { status, data } = Locky.sources.sea;
+  const { status, data } = Witty.sources.sea;
   const reading = data?.[coast]?.current;
   const height = reading?.wave_height;
   const period = reading?.wave_period;
@@ -38,9 +38,9 @@ function draw() {
   });
   $('#boat').style.animationDuration = seconds * 0.7 + 's';
 }
-addEventListener('locky:update', draw);
+addEventListener('witty:update', draw);
 document.addEventListener('click', (event) => {
-  if (Locky.motion && event.clientY >= (Locky.stacked ? 127 : 58)) {
+  if (Witty.motion && event.clientY >= (Witty.stacked ? 127 : 58)) {
     for (const part of document.querySelectorAll('#dolphin,#spray')) {
       for (const animation of part.getAnimations()) animation.currentTime = 0;
     }
@@ -49,7 +49,7 @@ document.addEventListener('click', (event) => {
   if (event.clientX > 110) feet = !feet;
   else coast = (coast + 1) % coasts.length;
   draw();
-  if (Locky.motion)
+  if (Witty.motion)
     $('section').animate([{ transform: 'translateX(-5px)' }, { transform: 'none' }], {
       duration: 195,
       easing: 'ease-out',

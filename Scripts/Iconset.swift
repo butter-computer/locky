@@ -3,7 +3,7 @@ import AppKit
 // Frame the artwork on the standard macOS icon canvas. Keep more of the
 // silhouette at the two smallest sizes so the expression stays legible.
 let source = URL(fileURLWithPath: "Artwork/WinkStack.png")
-let folder = URL(fileURLWithPath: ".build/Locky.iconset")
+let folder = URL(fileURLWithPath: ".build/Witty.iconset")
 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 guard let image = NSImage(contentsOf: source), let rep = image.representations.first,
     rep.pixelsWide == 1254 && rep.pixelsHigh == 1254

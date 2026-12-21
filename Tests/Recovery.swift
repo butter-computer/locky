@@ -1,7 +1,7 @@
 import SwiftUI
 
 func checkRecovery() {
-    let suite = "com.buttercomputer.Locky.Recovery." + UUID().uuidString
+    let suite = "com.buttercomputer.Witty.Recovery." + UUID().uuidString
     let prefs = UserDefaults(suiteName: suite)!
     defer { prefs.removePersistentDomain(forName: suite) }
     let startup = Startup(defaults: prefs)

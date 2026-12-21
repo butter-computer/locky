@@ -80,10 +80,10 @@ extension AppDelegate {
         }
         let icon = statusItem.button?.image
         check(icon?.isTemplate == true && icon?.size == NSSize(width: 20, height: 20), "Wink Stack menu icon")
-        check(icon?.accessibilityDescription == "Locky", "menu icon accessibility label")
+        check(icon?.accessibilityDescription == "Witty", "menu icon accessibility label")
         snapshot(view, "Manager")
         // The menu can be almost monochrome when the system uses graphite or the app is inactive.
-        let art = Wallpaper.load(URL(fileURLWithPath: "docs/images/locky.png"))
+        let art = Wallpaper.load(URL(fileURLWithPath: "docs/images/witty.png"))
         check(art.image != nil && art.color != Wallpaper().color, "thumbnail and extracted accent")
         mouse(view, 284, view.bounds.height - 32)
         try await Task.sleep(for: .milliseconds(220))

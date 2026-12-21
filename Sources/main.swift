@@ -27,7 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     #else
         let testing = false
     #endif
-    let testSuite = "com.buttercomputer.Locky.Test." + UUID().uuidString
+    let testSuite = "com.buttercomputer.Witty.Test." + UUID().uuidString
     lazy var settings = WidgetSettings(defaults: testing ? UserDefaults(suiteName: testSuite)! : .standard)
 
     private var sessionState: Bool? {
@@ -58,16 +58,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         recovering = !testing && startup.needsRecovery()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = MenuIcon.winkStack()
-        statusItem.button?.toolTip = "Locky"
+        statusItem.button?.toolTip = "Witty"
         if recovering {
             let menu = NSMenu()
-            let message = NSMenuItem(title: "Locky paused after repeated restarts", action: nil, keyEquivalent: "")
+            let message = NSMenuItem(title: "Witty paused after repeated restarts", action: nil, keyEquivalent: "")
             menu.addItem(message)
             let retry = menu.addItem(
                 withTitle: "Resume Widgets", action: #selector(resumeWidgets), keyEquivalent: "")
             retry.target = self
             menu.addItem(
-                withTitle: "Quit Locky", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+                withTitle: "Quit Witty", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
             statusItem.menu = menu
             return
         }
@@ -283,7 +283,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         let vc = NSHostingController(rootView: content)
         vc.sizingOptions = []
         let window = NSWindow(contentViewController: vc)
-        window.title = "Locky"
+        window.title = "Witty"
         window.appearance = NSAppearance(named: .darkAqua)
         window.styleMask = [.titled, .closable, .resizable, .miniaturizable]
         window.isReleasedWhenClosed = false
@@ -489,7 +489,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         guard space != nil else { return }
         settings.unavailable = false
         statusItem.button?.image = MenuIcon.winkStack()
-        statusItem.button?.toolTip = "Locky"
+        statusItem.button?.toolTip = "Witty"
         settings.onMenuResize?()
     }
 
@@ -499,8 +499,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         settings.previewing = false
         settings.unavailable = true
         statusItem.button?.image = NSImage(
-            systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Locky unavailable")
-        statusItem.button?.toolTip = "Locky couldn’t attach to the lock screen."
+            systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Witty unavailable")
+        statusItem.button?.toolTip = "Witty couldn’t attach to the lock screen."
         settings.onMenuResize?()
         guard locked, !retriedAttachment else { return }
         retriedAttachment = true
@@ -523,6 +523,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 #endif
 
+if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--upgrade-from" {
+    do {
+        try Upgrade.run(from: CommandLine.arguments[2])
+        exit(0)
+    } catch {
+        FileHandle.standardError.write(Data(("Witty upgrade failed — " + error.localizedDescription + "\n").utf8))
+        exit(1)
+    }
+}
+
 if CommandLine.arguments.dropFirst().first == "widgets" {
     WidgetCommand.run(Array(CommandLine.arguments.dropFirst(2)))
 }
@@ -534,8 +544,8 @@ let watchdog = Watchdog()
     } else if CommandLine.arguments.count == 1,
         Bundle.main.bundleURL.standardizedFileURL
             == FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Applications/Locky.app", isDirectory: true).standardizedFileURL,
-        Providers.run(["/bin/launchctl"], ["kickstart", "gui/\(getuid())/com.buttercomputer.Locky"], timeout: 4)
+            .appendingPathComponent("Applications/Witty.app", isDirectory: true).standardizedFileURL,
+        Providers.run(["/bin/launchctl"], ["kickstart", "gui/\(getuid())/com.buttercomputer.Witty"], timeout: 4)
             != nil
     {
         // Reopening the installed app after Quit should restore the managed job.

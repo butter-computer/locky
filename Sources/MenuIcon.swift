@@ -38,7 +38,7 @@ enum MenuIcon {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "Locky"
+        image.accessibilityDescription = "Witty"
         return image
     }
 }

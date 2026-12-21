@@ -11,21 +11,21 @@ let rank = 0,
   for (const bars of document.querySelectorAll('.bars')) bars.append(bar.cloneNode());
 });
 function songs() {
-  const rows = Locky.sources.music.data?.feed?.results;
+  const rows = Witty.sources.music.data?.feed?.results;
   return Array.isArray(rows)
     ? rows.slice(0, 10).filter((r) => typeof r?.name === 'string' && typeof r.artistName === 'string')
     : [];
 }
 function draw() {
-  const { status } = Locky.sources.music;
+  const { status } = Witty.sources.music;
   const list = songs();
   rank = rank % (list.length || 1);
   const song = list[rank];
-  if (!Locky.interactive || list.length < 2) stop();
-  if (!Locky.motion && timer !== null) {
+  if (!Witty.interactive || list.length < 2) stop();
+  if (!Witty.motion && timer !== null) {
     clearInterval(timer);
     timer = null;
-  } else if (auto && Locky.motion && timer === null) {
+  } else if (auto && Witty.motion && timer === null) {
     timer = setInterval(() => change(1), 5000);
   }
   $('main').style.setProperty('--sleeve', sleeves[rank % sleeves.length]);
@@ -36,9 +36,9 @@ function draw() {
   $('span').textContent = timer === null ? chart : saved ? 'AUTO · SAVED' : 'AUTO · US';
   $('strong').textContent = song?.name ?? (status === 'loading' ? 'Loading…' : 'Chart offline');
   $('small').textContent = song?.artistName ?? 'Apple Music';
-  $('strong').style.fontSize = !Locky.stacked && song?.name.length > 26 ? '10.5px' : '';
+  $('strong').style.fontSize = !Witty.stacked && song?.name.length > 26 ? '10.5px' : '';
 }
-addEventListener('locky:update', draw);
+addEventListener('witty:update', draw);
 function stop() {
   auto = false;
   clearInterval(timer);
@@ -49,7 +49,7 @@ function change(step) {
   if (!count) return;
   rank = (rank + count + step) % count;
   draw();
-  if (!Locky.motion) return;
+  if (!Witty.motion) return;
   $('.deck svg').animate(
     [
       { transform: 'rotate(0)' },
@@ -75,7 +75,7 @@ function change(step) {
   });
 }
 document.addEventListener('click', (e) => {
-  if (e.target.closest('header,.bars') && Locky.motion && songs().length > 1) {
+  if (e.target.closest('header,.bars') && Witty.motion && songs().length > 1) {
     if (timer === null) auto = true;
     else stop();
     draw();

@@ -3,7 +3,7 @@
 set -eu
 cd "${0:A:h:h}"
 source Scripts/session.zsh
-probe="com.buttercomputer.Locky.WatchdogTest.$(uuidgen)"
+probe="com.buttercomputer.Witty.WatchdogTest.$(uuidgen)"
 scratch=$(mktemp -d)
 cleanup_probe() {
     launchctl bootout "$domain/$probe" 2>/dev/null || true
@@ -12,12 +12,12 @@ cleanup_probe() {
 trap cleanup_probe EXIT
 contents="$scratch/Probe.app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Helpers"
-cp .build/Locky.app/Contents/Helpers/LockyWatchdog "$contents/Helpers/"
+cp .build/Witty.app/Contents/Helpers/WittyWatchdog "$contents/Helpers/"
 cp Info.plist "$contents/"
 plutil -replace CFBundleIdentifier -string "$probe" "$contents/Info.plist"
-xcrun swiftc -warnings-as-errors -target "$(uname -m)-apple-macosx14.0" Sources/Watchdog.swift Tests/WatchdogProbe/main.swift -o "$contents/MacOS/Locky"
+xcrun swiftc -warnings-as-errors -target "$(uname -m)-apple-macosx14.0" Sources/Watchdog.swift Tests/WatchdogProbe/main.swift -o "$contents/MacOS/Witty"
 codesign --force --sign - "$scratch/Probe.app"
-write_launch_agent "$scratch/test.plist" "$probe" "$contents/MacOS/Locky"
+write_launch_agent "$scratch/test.plist" "$probe" "$contents/MacOS/Witty"
 plutil -insert WorkingDirectory -string "$scratch" "$scratch/test.plist"
 plutil -insert StandardErrorPath -string "$scratch/errors" "$scratch/test.plist"
 fail_probe() {
@@ -29,7 +29,7 @@ wait_for_app() {
     local previous="$1" current
     for i in {1..220}; do
         current=$(cat "$scratch/pid" 2>/dev/null || true)
-        if [[ -n "$current" && "$current" != "$previous" ]] && pgrep -P "$current" -x LockyWatchdog >/dev/null; then
+        if [[ -n "$current" && "$current" != "$previous" ]] && pgrep -P "$current" -x WittyWatchdog >/dev/null; then
             running="$current"
             return 0
         fi
@@ -47,11 +47,11 @@ touch "$scratch/block"
 wait_for_app "$running"
 [[ -f "$scratch/block-started" ]] || fail_probe "Main-thread stall did not start"
 echo "Recovered a blocked main thread"
-old=$(pgrep -P "$running" -x LockyWatchdog)
-[[ "$(ps -p "$old" -o comm=)" == "$contents/Helpers/LockyWatchdog" ]] || fail_probe "Unexpected helper"
+old=$(pgrep -P "$running" -x WittyWatchdog)
+[[ "$(ps -p "$old" -o comm=)" == "$contents/Helpers/WittyWatchdog" ]] || fail_probe "Unexpected helper"
 kill -KILL "$old"
 sleep 7
-new=$(pgrep -P "$running" -x LockyWatchdog || true)
+new=$(pgrep -P "$running" -x WittyWatchdog || true)
 [[ -n "$new" && "$old" != "$new" ]] || fail_probe "Missing replacement helper"
 echo "Replaced a lost watchdog without restarting the app"
 touch "$scratch/pause"

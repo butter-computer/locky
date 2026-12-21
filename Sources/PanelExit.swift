@@ -36,7 +36,7 @@ final class PanelExit {
         // Also release retired views if a disappearing display loses the completion callback.
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.duration + 0.35, execute: cleanup)
         for panel in panels {
-            panel.contentView?.layer?.add(fade, forKey: "locky.exit")
+            panel.contentView?.layer?.add(fade, forKey: "witty.exit")
         }
         CATransaction.commit()
     }

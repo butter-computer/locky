@@ -31,9 +31,9 @@
   }
 
   addEventListener(
-    'locky:update',
+    'witty:update',
     () => {
-      const name = Object.keys(Locky.sources)[0];
+      const name = Object.keys(Witty.sources)[0];
       const now = Math.floor(Date.now() / 1000);
       const day = { utc_offset_seconds: 0, daily: { sunrise: [now - 60], sunset: [now + 3600] } };
       const results = ['First', 'Second'].map((name) => ({ name, artistName: 'Artist' }));
@@ -47,8 +47,8 @@
         sea: [{ current: { wave_height: 1 } }, { current: { wave_height: 2 } }],
         sun: [day, day],
       };
-      Locky.sources[name] = { status: 'ready', data: data[name] };
-      dispatchEvent(new CustomEvent('locky:update', { detail: Locky }));
+      Witty.sources[name] = { status: 'ready', data: data[name] };
+      dispatchEvent(new CustomEvent('witty:update', { detail: Witty }));
       switch (name) {
         case 'weather':
           motion('.cloud');
@@ -71,7 +71,7 @@
           find('#dolphin').getAnimations()[0].currentTime = 2500;
           tap(111, 68);
           expect(find('#dolphin').getAnimations()[0].currentTime < 50, 'jump restart');
-          Locky.motion = false;
+          Witty.motion = false;
           document.documentElement.dataset.motion = 'off';
           tap(38, 27);
           tap(140, 32);

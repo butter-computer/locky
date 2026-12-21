@@ -8,5 +8,5 @@
   "color": "#00FF00",
   "html": "<button></button>",
   "css": "#root { background: red } html[data-layout=stacked] #root { background: blue } button { position: absolute; bottom: 0; right: 0; width: 50%; height: 50%; background: transparent; border: none }",
-  "js": "const root = document.querySelector('#root'); document.querySelector('button').onclick = () => { root.style.background = Locky.interactive ? 'lime' : 'black' };"
+  "js": "const root = document.querySelector('#root'); document.querySelector('button').onclick = () => { root.style.background = Witty.interactive ? 'lime' : 'black' };"
 }
