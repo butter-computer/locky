@@ -1,8 +1,8 @@
-# Locky reliability checks
+# Witty reliability checks
 
 ## 1.10.0 resource measurements
 
-Locky now builds the menu when it opens and releases it on close. With the menu, editor and preview closed on an unlocked Mac, it skips local system readings. Opening a surface refreshes the relevant readings. Configured live feeds keep their refresh schedules. Unchanged widget files reuse their validated contents. Closing the editor releases its wallpaper thumbnail.
+Witty now builds the menu when it opens and releases it on close. With the menu, editor and preview closed on an unlocked Mac, it skips local system readings. Opening a surface refreshes the relevant readings. Configured live feeds keep their refresh schedules. Unchanged widget files reuse their validated contents. Closing the editor releases its wallpaper thumbnail.
 
 | Workload | Metric | 1.9.1 | 1.10.0 |
 | --- | --- | ---: | ---: |
@@ -23,7 +23,7 @@ Both versions ran on the same Apple silicon Mac with macOS 27.3. Samples used `p
 
 The installed login job starts a signed helper before AppKit launches. A timer in the main run loop's common modes writes a byte to a private pipe every three seconds. Writes are nonblocking. If the helper exits, the next pulse starts a replacement. Normal shutdown closes the pipe.
 
-After 30 seconds of silence and five more seconds of confirmation, the helper checks its parent and pipe again. It can only stop the parent Locky executable in its own bundle. The existing login job then restarts Locky under the same rapid-failure limit. The installer checks both processes before discarding its backup.
+After 30 seconds of silence and five more seconds of confirmation, the helper checks its parent and pipe again. It can only stop the parent Witty executable in its own bundle. The existing login job then restarts Witty under the same rapid-failure limit. The installer checks both processes before discarding its backup.
 
 - `./test.sh --model` includes 10,000 simulated timing cases covering early timers, sleep, scheduling delays, recovery during confirmation and sustained missed heartbeats.
 - `./Scripts/check-watchdog.zsh` uses production timeouts in a disposable AppKit job. It suspends the process, blocks the main thread, stops the helper, pauses for 31 seconds and checks clean exit. Only the test job receives signals.
@@ -46,7 +46,7 @@ Local stress and offscreen checks also passed with Xcode AddressSanitizer. Leak 
 
 The restart probe uses the installer's launch configuration and a disposable process. The renderer test injects WebKit's termination callback and waits for the replacement page to receive state. Tests leave the Mac unlocked. They do not reproduce physical display removal, power loss, a real locked session, every macOS release or every possible third-party script. Version 1.9.0 handled exits only. Version 1.9.1 adds the watchdog described above. During live checks GitHub and weather responded, Docker and Ollama were offline, Tailscale was stopped and WARP was off.
 
-# Locky 1.4 audit and verification
+# Witty 1.4 audit and verification
 
 ## Interface review
 
