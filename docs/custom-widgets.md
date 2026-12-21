@@ -2,9 +2,9 @@
 
 Open Locky in the menu bar and click **Agent** beside **Edit Layout**. Paste the copied prompt into a coding agent on this Mac, then describe the widget you want. Try “Show London weather as a mint sparkline. Let me tap between wind, humidity and temperature. Animate the live indicator.”
 
-The agent uses the installed app to build, check and install one JSON file. No repository, signing identity, restart or rebuild is required. Open **View All → Custom** (or **Choose Widgets → Custom** with no pins) and click **+**. Use **Edit Layout** to place the widget and **Try clicks** to test it while unlocked.
+The agent uses the installed app to build, check and install one JSON file. No repository, signing identity, restart or rebuild is required. Open **View Catalogue → Custom** and click **+**. Use **Edit Layout** to place the widget and **Try clicks** to test it while unlocked.
 
-**Custom** groups installed starters with widgets you or your agent create. Select **All** to search the entire catalog, including daily widgets and app integrations.
+**Custom** groups installed starters with widgets you or your agent create. Select **All** to search the entire catalogue, including daily widgets and app integrations.
 
 Choose **version 2** for your own layout, CSS animations, JavaScript interactions, charts or live APIs. Choose **version 1** for a native text, progress, clock or countdown face that follows Locky’s theme.
 
@@ -22,7 +22,7 @@ The app ships with six editable starters. In addition to Breeze, choose one of t
 | pressing | Displays the Apple Music US top ten, refreshed hourly. The record and bars are decorative. There is no audio playback. | Tap the record for the previous rank or the title for the next. Tap the rank or equalizer to advance every five seconds. Tap again or choose a track to stop. Stacked mode adds arrow controls. |
 | miso | Shows your Mac’s local clock and a pixel cat that blinks, waves and swishes its tail. No network requests. | Tap the cat for a hop and hearts, or tap the time to switch between 12 and 24 hours. |
 
-For example, use these commands to try Miso. Skip install if the widget is already in your catalog.
+For example, use these commands to try Miso. Skip install if the widget is already in your catalogue.
 
 ```sh
 LOCKY="$HOME/Applications/Locky.app/Contents/MacOS/Locky"
@@ -61,7 +61,7 @@ cd "$WORK"
 ls src
 ```
 
-Review and edit the files in src. For a new widget change the ID, catalog fields, sources and interface. Remove the example feed if you don’t need it. Keep the editable files somewhere permanent if you want to iterate later.
+Review and edit the files in src. For a new widget change the ID, catalogue fields, sources and interface. Remove the example feed if you don’t need it. Keep the editable files somewhere permanent if you want to iterate later.
 
 ```sh
 "$LOCKY" widgets pack src breeze.json
@@ -106,7 +106,7 @@ Use UTF-8. The packed file can be at most 256 KiB. Here is a complete widget.jso
 }
 ```
 
-Use the same id, title, caption, symbol and color rules as version 1. Symbol and color identify the catalog entry. The widget controls its own appearance. Omit sources for a local widget. Unknown keys and native face fields such as value or detail are invalid.
+Use the same id, title, caption, symbol and color rules as version 1. Symbol and color identify the catalogue entry. The widget controls its own appearance. Omit sources for a local widget. Unknown keys and native face fields such as value or detail are invalid.
 
 Place **index.html** beside widget.json. Write a fragment for the body of #root. Use inline SVG, canvas, CSS or embedded data images. Keep script code in widget.js and attach listeners there.
 
@@ -214,7 +214,7 @@ LOCKY="$HOME/Applications/Locky.app/Contents/MacOS/Locky"
 "$LOCKY" widgets list
 ```
 
-Validation leaves the library untouched. Install validates again, saves the file as ID.json and tells the running app to reload. The command returns a nonzero status for invalid input, inaccessible files or ID collisions. List includes file diagnostics and the library path. A new ID appears in the catalog and stays unpinned until you pin it.
+Validation leaves the library untouched. Install validates again, saves the file as ID.json and tells the running app to reload. The command returns a nonzero status for invalid input, inaccessible files or ID collisions. List includes file diagnostics and the library path. A new ID appears in the catalogue and stays unpinned until you pin it.
 
 ## Version 1 fields
 
@@ -224,10 +224,10 @@ Every widget requires these fields.
 
 - **version** — the number 1.
 - **id** — 1–40 characters. Start with a lowercase ASCII letter. Use only lowercase ASCII letters, digits and hyphens. Keep this ID stable across updates.
-- **title** — up to 28 characters for catalog search and the inspector.
+- **title** — up to 28 characters for catalogue search and the inspector.
 - **symbol** — an SF Symbol name supported by this Mac, up to 80 characters. Try star.fill or book.fill.
 - **color** — a six-digit hex color with a leading #. The user's theme and accent settings can override it.
-- **caption** — up to 36 characters for the second line and catalog description.
+- **caption** — up to 36 characters for the second line and catalogue description.
 - **type** — text, clock or countdown. Pick exactly one of the formats below.
 
 Optionally provide **detail** (up to 48 characters) and **detailCaption** (up to 36) together to show a second face for eight seconds when clicked. Clicks can be disabled in layout settings. Keep values short for small widgets, since the displayed lines can truncate.
@@ -283,4 +283,4 @@ To update a widget you own, validate the revised file and explicitly replace the
 
 An external tool can publish a new version 1 snapshot with the same commands. Locky does not schedule that tool. For version 2, edit your sources, pack to a fresh file, render again, and install the validated replacement. If you see “Widget error”, check for script exceptions and missing data. If a feed stays offline, check the response size, endpoint, redirect behavior and service limits with render --live.
 
-To remove a widget, unpin it in **Manage Widgets** and move its JSON file out of the folder. A missing or invalid file stops displaying while its pin reserves the same position. Restore a valid file with the same ID to recover the pin. Use **View All → Custom** or the list command to see errors.
+To remove a widget, unpin it in **Manage Widgets** and move its JSON file out of the folder. A missing or invalid file stops displaying while its pin reserves the same position. Restore a valid file with the same ID to recover the pin. Use **View Catalogue → Custom** or the list command to see errors.

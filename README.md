@@ -27,7 +27,7 @@ Upgrading from **LockWidgets** automatically imports your layout and preferences
 
 ## Create widgets with an agent
 
-Click **Agent** beside **Edit Layout** and paste the copied prompt into a coding agent on your Mac. Try “Build a weather card with a ten-hour chart. Let me switch between temperature, wind and humidity.” Pin the result in **View All → Custom** and use **Edit Layout → Try clicks** to explore it.
+Click **Agent** beside **Edit Layout** and paste the copied prompt into a coding agent on your Mac. Try “Build a weather card with a ten-hour chart. Let me switch between temperature, wind and humidity.” Pin the result in **View Catalogue → Custom** and use **Edit Layout → Try clicks** to explore it.
 
 <img width="240" alt="Breeze wide showing London's temperature and forecast" src="docs/images/breeze.png"> <img width="240" alt="Breeze stacked with the Wind tab selected" src="docs/images/breeze-stacked.png">
 
@@ -62,10 +62,10 @@ Run `"$HOME/Applications/Locky.app/Contents/MacOS/Locky" widgets init my-cat mis
 
 <img align="right" width="255" alt="Locky menu with pinned widgets and visibility switches" src="docs/images/menu.png">
 
-1. Click the winking stack icon in the menu bar. Open **View All**, search by name or category, then click **+** to pin a widget.
-2. Return to **Pinned**. A switch hides a widget and reserves its place. Click the name to inspect it. You can keep up to ten pins, including hidden ones.
+1. Click the winking stack icon in the menu bar. Open **View Catalogue**, search by name or category, then click **+** to pin a widget.
+2. Click **Back** to return to your pins. A switch hides a widget and reserves its place. Click the name to inspect it. You can keep up to ten pins, including hidden ones.
 3. Choose **Edit Layout**. Drag a widget to move it and use its lower-right handle to resize. Choose **Wide** or **Stacked** in the inspector. Changes save automatically.
-4. Click **Layout settings** or an empty part of the canvas. Click anywhere on **Manage Widgets** to edit, hide, show or remove pins. Choose **Add Widgets** at the top of the list to browse the catalog. With no pins, **Add Widgets** appears directly in the sidebar. The back arrow in the toolbar undoes the last layout edit.
+4. Click **Layout settings** or an empty part of the canvas. Click anywhere on **Manage Widgets** to edit, hide, show or remove pins. Choose **Add Widgets** at the top of the list to browse the catalogue. With no pins, **Add Widgets** appears directly in the sidebar. The back arrow in the toolbar undoes the last layout edit.
 5. Use **Try clicks** to interact with the canvas. For a full-size desktop preview, use **… → Try Widgets for 10 Seconds** in the menu bar. Click the menu bar icon to finish early. On unlock or when the preview ends, the panels stop receiving clicks immediately and fade out together over 460 ms. Core Animation runs the fade even if the app is busy during wake-up. Turning off animations or enabling Reduce Motion skips the fade.
 
 <br clear="right">
@@ -120,6 +120,6 @@ Update with `git pull --ff-only` and `./install.sh`. **… → Quit Locky** stop
 
 Test screenshots can contain your wallpaper. Keep `.build/` local. The screenshots above use a test layout with wallpaper display disabled.
 
-The widget catalog and readings live in [Catalog.swift](Sources/Catalog.swift). [Layout.swift](Sources/Layout.swift) handles placement, saved layouts and undo. [Services.swift](Sources/Services.swift) handles data. [Widget.swift](Sources/Widget.swift) draws the faces and [Interaction.swift](Sources/Interaction.swift) manages click actions and nonactivating panels. The editor uses [Editor.swift](Sources/Editor.swift) and [Canvas.swift](Sources/Canvas.swift).
+The widget catalogue and readings live in [Catalog.swift](Sources/Catalog.swift). [Layout.swift](Sources/Layout.swift) handles placement, saved layouts and undo. [Services.swift](Sources/Services.swift) handles data. [Widget.swift](Sources/Widget.swift) draws the faces and [Interaction.swift](Sources/Interaction.swift) manages click actions and nonactivating panels. The editor uses [Editor.swift](Sources/Editor.swift) and [Canvas.swift](Sources/Canvas.swift).
 
 The [SkyLight adapter](Sources/LockSpace.swift) follows the approach demonstrated by [SkyLightWindow](https://github.com/Lakr233/SkyLightWindow). Each widget has its own non-key panel. App launch actions stay in the unlocked editor. See the [audit and verification notes](docs/audit.md) for remaining test gaps.
