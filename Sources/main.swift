@@ -1,7 +1,7 @@
 import IOKit.ps
 import SwiftUI
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
     var panels = [WidgetKind: TilePanel]()
     let feed = Feed()
     var editor: NSWindow?
@@ -267,6 +267,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         window.appearance = NSAppearance(named: .darkAqua)
         window.styleMask = [.titled, .closable, .resizable, .miniaturizable]
         window.isReleasedWhenClosed = false
+        window.delegate = self
         window.contentMinSize = NSSize(width: 950, height: 580)
         window.setContentSize(
             NSSize(
@@ -275,6 +276,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         window.center()
         window.makeKeyAndOrderFront(nil)
         editor = window
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === editor else { return }
+        // Drop the hosting controller and any web previews when the editor closes.
+        editor = nil
+        editorWasOpen = false
     }
 
     @objc func checkWallpaper() {

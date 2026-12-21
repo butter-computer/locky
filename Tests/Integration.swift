@@ -271,6 +271,7 @@ extension AppDelegate {
         try await click(698, 331, in: view)
         snapshot(view, "Trying")
         editor?.close()
+        check(editor == nil, "release the closed editor")
         togglePreview()
         after(0.8) { self.verifyPanel() }
     }
