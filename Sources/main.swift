@@ -17,6 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     var previewEnd: Timer?
     private let panelExit = PanelExit()
     private var unlockWatch: Timer?
+    private var attachmentRetry: Timer?
+    private var retriedAttachment = false
     private var sawLock = false
     var locked = false
     var powerSource: CFRunLoopSource?
@@ -28,10 +30,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let testSuite = "com.buttercomputer.Locky.Test." + UUID().uuidString
     lazy var settings = WidgetSettings(defaults: testing ? UserDefaults(suiteName: testSuite)! : .standard)
 
-    var sessionLocked: Bool {
-        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
-        return session?["CGSSessionScreenIsLocked"] as? Bool ?? false
+    private var sessionState: Bool? {
+        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return nil }
+        return session["CGSSessionScreenIsLocked"] as? Bool ?? false
     }
+
+    var sessionLocked: Bool { sessionState ?? locked }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if TESTS
@@ -292,14 +296,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     // Only arm the fallback after the session actually reports a lock.
     private func watchUnlock() {
         guard !testing, unlockWatch == nil else { return }
-        sawLock = sessionLocked
+        sawLock = sawLock || sessionState == true
         let watch = Timer(timeInterval: 0.12, repeats: true) { [weak self] timer in
             guard let self, self.locked else {
                 timer.invalidate()
                 return
             }
-            guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return }
-            if session["CGSSessionScreenIsLocked"] as? Bool == true {
+            guard let state = self.sessionState else { return }
+            if state {
                 self.sawLock = true
             } else if self.sawLock {
                 self.didUnlock()
@@ -315,6 +319,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         reloadWidgets()
         popover.close()
         if !locked {
+            retriedAttachment = false
+            prepareAttachment()
             dismissPanels()
             editorWasOpen = editor?.isVisible == true
         }
@@ -328,6 +334,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     @objc func didUnlock() {
         guard locked else { return }
         stopUnlockWatch()
+        sawLock = false
+        attachmentRetry?.invalidate()
+        attachmentRetry = nil
         locked = false
         fadePanels()
         if editorWasOpen {
@@ -338,7 +347,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     @objc func syncSession() {
-        if sessionLocked {
+        guard let state = sessionState else {
+            if locked { watchUnlock() }
+            return
+        }
+        if state {
+            if locked && settings.unavailable { prepareAttachment() }
             didLock()
         } else if locked {
             didUnlock()
@@ -353,7 +367,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             endPreview()
             return
         }
-        guard !settings.design.shown.isEmpty, !locked, !settings.unavailable else { return }
+        guard !settings.design.shown.isEmpty, !locked else { return }
+        prepareAttachment()
+        guard !settings.unavailable else { return }
         feed.refresh(settings.design)
         popover.close()
         settings.previewing = true
@@ -416,6 +432,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         panels.removeAll()
     }
 
+    private func prepareAttachment() {
+        guard settings.unavailable else { return }
+        if space == nil { space = LockSpace() }
+        guard space != nil else { return }
+        settings.unavailable = false
+        statusItem.button?.image = MenuIcon.winkStack()
+        statusItem.button?.toolTip = "Locky"
+        settings.onMenuResize?()
+    }
+
     func reportError() {
         previewEnd?.invalidate()
         previewEnd = nil
@@ -423,7 +449,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         settings.unavailable = true
         statusItem.button?.image = NSImage(
             systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Locky unavailable")
-        statusItem.button?.toolTip = "Locky couldn’t attach to the lock screen on this macOS version."
+        statusItem.button?.toolTip = "Locky couldn’t attach to the lock screen."
+        settings.onMenuResize?()
+        guard locked, !retriedAttachment else { return }
+        retriedAttachment = true
+        attachmentRetry = Timer.scheduledTimer(withTimeInterval: 1, repeats: false) { [weak self] _ in
+            guard let self, self.locked, self.sessionState == true else { return }
+            self.prepareAttachment()
+            self.refresh()
+        }
     }
 }
 

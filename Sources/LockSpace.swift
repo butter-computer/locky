@@ -18,10 +18,11 @@ final class LockSpace {
     private let level: GetLevel
     private let notificationLevel: Int32 = 400
 
+    private static let framework = dlopen(
+        "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight", RTLD_NOW)
+
     init?() {
-        guard
-            let handle = dlopen(
-                "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight", RTLD_NOW),
+        guard let handle = Self.framework,
             let mainConnection = dlsym(handle, "SLSMainConnectionID"),
             let create = dlsym(handle, "SLSSpaceCreate"),
             let setLevel = dlsym(handle, "SLSSpaceSetAbsoluteLevel"),

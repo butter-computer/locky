@@ -51,6 +51,7 @@ extension AppDelegate {
             testProviders()
             return
         }
+        popover.behavior = .applicationDefined
         checkLayout()
         after(0.25) { self.statusItem.button?.performClick(nil) }
         after(0.6) { [self] in
@@ -358,7 +359,10 @@ extension AppDelegate {
 
     @MainActor func verifyExit(_ outgoing: [TilePanel]) async throws {
         try await verifyFade(outgoing)
+        reportError()
+        check(settings.unavailable, "report attachment failure")
         togglePreview()
+        check(!settings.unavailable && panels.count == 5, "recover from attachment failure on preview")
         let previous = Array(panels.values)
         endPreview()
         didLock()

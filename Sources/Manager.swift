@@ -222,8 +222,8 @@ struct Manager: View {
                         .transition(pageTransition(catalogue: false))
                 }
                 Menu {
-                    Button("Try Widgets for 10 Seconds", action: preview)
-                        .disabled(settings.design.shown.isEmpty || settings.unavailable).keyboardShortcut("p")
+                    Button(settings.unavailable ? "Retry Preview" : "Try Widgets for 10 Seconds", action: preview)
+                        .disabled(settings.design.shown.isEmpty).keyboardShortcut("p")
                     Button("Refresh Data") { feed.refresh(settings.design, force: true) }
                     Divider()
                     Button("Custom Widget Guide") {
@@ -289,7 +289,7 @@ struct Manager: View {
                 }
             }
             if settings.unavailable {
-                Text("Lock screen unavailable on this macOS version.").font(.callout).foregroundStyle(.secondary)
+                Text("Lock screen unavailable. Retry from the … menu.").font(.callout).foregroundStyle(.secondary)
             }
             if settings.catalog {
                 Button(action: switchList) {

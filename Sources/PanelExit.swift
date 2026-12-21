@@ -28,10 +28,13 @@ final class PanelExit {
         fade.fillMode = .forwards
         fade.isRemovedOnCompletion = false
         CATransaction.begin()
-        CATransaction.setCompletionBlock { [weak self] in
+        let cleanup = { [weak self] in
             guard let self, self.generation == batch else { return }
             self.finish()
         }
+        CATransaction.setCompletionBlock(cleanup)
+        // Also release retired views if a disappearing display loses the completion callback.
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.duration + 0.35, execute: cleanup)
         for panel in panels {
             panel.contentView?.layer?.add(fade, forKey: "locky.exit")
         }
