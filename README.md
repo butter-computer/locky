@@ -1,6 +1,12 @@
-# <img src="docs/images/witty.png" width="40" alt=""> Witty
+<p align="center">
+  <img src="docs/images/witty.png" width="180" height="180" alt="Witty app icon">
+</p>
 
-Interactive lock screen widgets for macOS. Pick from 34 built-in widgets or [build your own](docs/custom-widgets.md).
+<h1 align="center">Witty</h1>
+
+<p align="center">
+  Interactive lock screen widgets for macOS. Pick from 34 built-in widgets or <a href="docs/custom-widgets.md">build your own</a>.
+</p>
 
 ![Witty lock screen preview with six widgets and Miso the pixel cat over a green and black wallpaper](docs/images/preview.png)
 
