@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     lazy var space = LockSpace()
     var statusItem: NSStatusItem!
     let popover = NSPopover()
+    private var menuResize: (link: CADisplayLink, start: CFTimeInterval, from: CGFloat, target: CGSize)?
     lazy var promptBoard = testing ? NSPasteboard.withUniqueName() : .general
     var previewEnd: Timer?
     private let panelExit = PanelExit()
@@ -67,8 +68,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let manager = Manager(
             settings: settings, feed: feed, preview: { [weak self] in self?.togglePreview() },
             edit: { [weak self] in self?.openEditor() }, quit: { NSApp.terminate(nil) }, pasteboard: promptBoard)
-        popover.contentViewController = NSHostingController(rootView: manager)
-        popover.contentSize = popover.contentViewController!.view.fittingSize
+        let controller = NSHostingController(rootView: manager)
+        // Measure the destination without having AppKit jump to its preferred size.
+        controller.sizingOptions = [.intrinsicContentSize]
+        popover.contentViewController = controller
+        sizeMenu()
         popover.delegate = self
         popover.behavior = .transient
         popover.animates = !testing
@@ -89,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             }
         }
         settings.onMenuResize = { [weak self] in
-            DispatchQueue.main.async { self?.sizeMenu() }
+            DispatchQueue.main.async { self?.sizeMenu(animated: true) }
         }
         if space == nil { reportError() }
 
@@ -162,10 +166,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
     }
 
-    func sizeMenu() {
+    func sizeMenu(animated: Bool = false) {
         guard let view = popover.contentViewController?.view else { return }
         view.layoutSubtreeIfNeeded()
-        popover.contentSize = view.fittingSize
+        let target = view.fittingSize
+        let animate =
+            animated && popover.isShown && settings.motion
+            && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if animate && menuResize?.target == target { return }
+        stopMenuResize()
+        let current = popover.contentSize
+        guard animate, target.height != current.height else {
+            popover.contentSize = target
+            return
+        }
+        let link = view.displayLink(target: self, selector: #selector(resizeMenu(_:)))
+        menuResize = (link, CACurrentMediaTime(), current.height, target)
+        link.add(to: .main, forMode: .common)
+    }
+
+    @objc private func resizeMenu(_ link: CADisplayLink) {
+        guard let resize = menuResize, resize.link === link else { return }
+        let t = max(0, min(1, (link.targetTimestamp - resize.start) / Manager.navigationDuration))
+        // Ease into the new size, then decelerate as the incoming page settles.
+        let progress = 1 - pow(1 - t, 3) * (1 + 2 * t)
+        let height = resize.from + (resize.target.height - resize.from) * progress
+        let size = t == 1 ? resize.target : CGSize(width: resize.target.width, height: height.rounded())
+        if size != popover.contentSize { popover.contentSize = size }
+        if t == 1 { stopMenuResize() }
+    }
+
+    private func stopMenuResize() {
+        menuResize?.link.invalidate()
+        menuResize = nil
+    }
+
+    func popoverWillClose(_ notification: Notification) { stopMenuResize() }
+
+    func popoverDidClose(_ notification: Notification) {
+        // A queued size request can run while AppKit is dismissing the popover.
+        stopMenuResize()
+        if settings.catalog { settings.catalog = false }
     }
 
     func openEditor() {

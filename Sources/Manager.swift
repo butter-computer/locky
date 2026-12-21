@@ -188,26 +188,43 @@ struct Manager: View {
     let quit: () -> Void
     var pasteboard: NSPasteboard = .general
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    static let navigationDuration: TimeInterval = 0.26
+
     private func switchList() {
         settings.catalog.toggle()
         settings.onMenuResize?()
     }
 
+    private func pageTransition(catalogue: Bool) -> AnyTransition {
+        guard settings.motion && !reduceMotion else { return .identity }
+        // Each page enters and exits on the same side, including when a click reverses the transition.
+        let side: CGFloat = catalogue ? 1 : -1
+        let delay = 0.035
+        return .asymmetric(
+            insertion: .offset(x: 26 * side).combined(with: .opacity)
+                .animation(
+                    .timingCurve(0.22, 0.88, 0.36, 1, duration: Self.navigationDuration - delay).delay(delay)),
+            removal: .offset(x: 12 * side).combined(with: .opacity)
+                .animation(.easeOut(duration: 0.135)))
+    }
+
     var body: some View {
-        let d = settings.design
-        let maxHeight = max(150, (NSScreen.screens.first?.visibleFrame.height ?? 800) - 190)
         VStack(spacing: 14) {
             HStack(spacing: 10) {
                 Text(settings.catalog ? "Widget Catalogue" : "Locky")
                     .font(.system(size: 17, weight: .semibold))
+                    .id(settings.catalog)
+                    .transition(pageTransition(catalogue: settings.catalog))
                 Spacer()
-                if !settings.catalog && !d.tiles.isEmpty {
+                if !settings.catalog && !settings.design.tiles.isEmpty {
                     Button("View Catalogue", action: switchList)
+                        .transition(pageTransition(catalogue: false))
                 }
                 Menu {
                     Button("Try Widgets for 10 Seconds", action: preview)
-                        .disabled(d.shown.isEmpty || settings.unavailable).keyboardShortcut("p")
-                    Button("Refresh Data") { feed.refresh(d, force: true) }
+                        .disabled(settings.design.shown.isEmpty || settings.unavailable).keyboardShortcut("p")
+                    Button("Refresh Data") { feed.refresh(settings.design, force: true) }
                     Divider()
                     Button("Custom Widget Guide") {
                         if let guide = WidgetCommand.guide { NSWorkspace.shared.open(guide) }
@@ -226,6 +243,19 @@ struct Manager: View {
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 .accessibilityLabel("More options").help("Preview, refresh, widget guide and more")
             }.frame(height: 24)
+            // Keep the header anchored as AppKit resizes the popover beneath it.
+            ZStack(alignment: .top) {
+                page.id(settings.catalog).transition(pageTransition(catalogue: settings.catalog))
+            }
+        }
+        .padding(16).frame(width: 348).fixedSize(horizontal: false, vertical: true)
+        .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
+    }
+
+    private var page: some View {
+        let d = settings.design
+        let maxHeight = max(150, (NSScreen.screens.first?.visibleFrame.height ?? 800) - 190)
+        return VStack(spacing: 14) {
             if settings.catalog {
                 Catalog(settings: settings).frame(height: min(476, maxHeight))
             } else if d.tiles.isEmpty {
@@ -283,6 +313,6 @@ struct Manager: View {
                 }
             }
         }
-        .padding(16).frame(width: 348).fixedSize(horizontal: false, vertical: true)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
