@@ -250,8 +250,10 @@ extension AppDelegate {
                     check(self.panels.isEmpty, "unlock retires panels before display refresh")
                     do {
                         try await self.verifyFade(outgoing)
+                        try await verifyWebRecovery()
+                        try await verifyFeedUpdates()
                     } catch {
-                        check(false, "Offscreen fade interrupted")
+                        check(false, "Offscreen integration failed — \(error)")
                     }
                     UserDefaults.standard.removePersistentDomain(forName: self.testSuite)
                     exit(0)

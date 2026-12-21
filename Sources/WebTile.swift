@@ -43,6 +43,8 @@ final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
     private var pageLoad: WKNavigation?
     private weak var failureLabel: NSTextField?
     private var failed = false
+    private var retry: Task<Void, Never>?
+    private var failures: [TimeInterval] = []
     private(set) var issue: String?
     var loaded: Bool { ready && !failed }
 
@@ -86,6 +88,8 @@ final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
     ) {
         let changed = current != widget
         if changed {
+            retry?.cancel()
+            failures.removeAll()
             current = widget
             lastTap = tap?.id
             sent = nil
@@ -112,7 +116,7 @@ final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
     }
 
     private func send(tap: WebTap? = nil) {
-        guard ready, !failed else { return }
+        guard ready, !failed, let pageLoad else { return }
         let snapshot = payload as NSDictionary
         guard tap != nil || !snapshot.isEqual(sent) else { return }
         sent = snapshot
@@ -121,32 +125,57 @@ final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
         callAsyncJavaScript(
             "window.deliver(state, typeof tap === 'undefined' ? null : tap)",
             arguments: arguments, in: nil, in: .page
-        ) { [weak self] result in
-            if case .failure = result, self?.ready == true { self?.fail("Widget update failed") }
+        ) { [weak self, weak pageLoad] result in
+            guard let self, let pageLoad, self.pageLoad === pageLoad, self.ready else { return }
+            if case .failure = result { self.retryLoad("Widget update failed") }
         }
     }
 
     private func start() {
         guard let current, rules != nil else { return }
+        ready = false
+        sent = nil
         failureLabel?.removeFromSuperview()
         issue = nil
         failed = false
         frameStarted = false
         pageLoad = loadHTMLString(Self.document(current), baseURL: nil)
+        if pageLoad == nil { retryLoad("Widget failed to load") }
     }
 
     func shutdown() {
+        retry?.cancel()
         current = nil
+        pageLoad = nil
         ready = false
         stopLoading()
         navigationDelegate = nil
         uiDelegate = nil
     }
 
+    private func retryLoad(_ message: String) {
+        guard !failed, current != nil, rules != nil else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        failures.removeAll { now - $0 >= 60 }
+        guard failures.count < 2 else {
+            fail(message)
+            return
+        }
+        failures.append(now)
+        fail("Restarting widget…")
+        let delay = failures.count == 1 ? 350 : 1000
+        retry = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .milliseconds(delay)) } catch { return }
+            guard !Task.isCancelled else { return }
+            self?.start()
+        }
+    }
+
     private func fail(_ text: String) {
         guard !failed else { return }
         issue = text
         failed = true
+        pageLoad = nil
         ready = false
         stopLoading()
         let label = NSTextField(labelWithString: text)
@@ -160,19 +189,19 @@ final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
         addSubview(label)
     }
 
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { fail("Widget stopped") }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { retryLoad("Widget stopped") }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard navigation === pageLoad else { return }
+        guard let navigation, navigation === pageLoad else { return }
         ready = true
         send()
     }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        if navigation === pageLoad { fail("Widget failed to load") }
+        if let navigation, navigation === pageLoad { retryLoad("Widget failed to load") }
     }
     func webView(
         _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error
     ) {
-        if navigation === pageLoad { fail("Widget failed to load") }
+        if let navigation, navigation === pageLoad { retryLoad("Widget failed to load") }
     }
     func webView(
         _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,

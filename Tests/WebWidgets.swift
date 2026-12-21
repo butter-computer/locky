@@ -174,3 +174,52 @@ private actor FixtureAPI {
     try await Task.sleep(for: .milliseconds(50))
     check(feeds.readings.isEmpty, "hidden widgets stop polling and drop readings")
 }
+
+@MainActor func verifyWebRecovery() async throws {
+    let (data, widget) = try WidgetLibrary.read(URL(fileURLWithPath: "Tests/Fixtures/interactive.json"))
+    let browser = WidgetBrowser()
+    let window = NSWindow(
+        contentRect: CGRect(x: 0, y: 0, width: 384, height: 164),
+        styleMask: [.borderless], backing: .buffered, defer: false)
+    window.contentView = browser
+    defer {
+        browser.shutdown()
+        window.contentView = nil
+    }
+    func waitForState() async throws {
+        for _ in 0..<120 {
+            if browser.loaded,
+                (try? await browser.evaluateJavaScript("Boolean(window.widgetReady)")) as? Bool == true
+            {
+                return
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        throw WidgetError("Lost web state after reload")
+    }
+    browser.present(widget, stacked: false, motion: true, interactive: true, readings: [:])
+    try await waitForState()
+    for _ in 0..<2 {
+        browser.webViewWebContentProcessDidTerminate(browser)
+        check(!browser.loaded, "stop delivery to failed renderer")
+        browser.present(
+            widget, stacked: true, motion: false, interactive: true,
+            tap: WebTap(point: CGPoint(x: 0.5, y: 0.5)), readings: [:])
+        try await waitForState()
+        let correct = try await browser.evaluateJavaScript(
+            "latest.state.stacked && !latest.state.motion && latest.tap === null")
+        check(correct as? Bool == true, "reload latest state without replaying taps")
+    }
+    browser.webViewWebContentProcessDidTerminate(browser)
+    check(browser.issue == "Widget stopped", "bound repeated failures")
+    var fields = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+    fields["id"] = "replacement"
+    let replacement = try CustomWidget.decode(JSONSerialization.data(withJSONObject: fields))
+    browser.present(replacement, stacked: false, motion: false, interactive: false, readings: [:])
+    try await waitForState()
+    browser.webViewWebContentProcessDidTerminate(browser)
+    browser.shutdown()
+    try await Task.sleep(for: .milliseconds(550))
+    check(!browser.loaded && !browser.isLoading, "shutdown cancels retry")
+    print("Web recovery passed. Restored state twice, bounded crashes, replaced widget and canceled reload.")
+}
