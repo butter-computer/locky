@@ -220,10 +220,15 @@ extension AppDelegate {
                 let sampleKind = WidgetKind.custom("reading-goal")
                 settings.pin(sampleKind)
                 let catalog = NSHostingView(
-                    rootView: Catalog(settings: settings, initialCategory: .custom)
+                    rootView: Catalog(settings: settings, initialCategory: .section(.custom))
                         .frame(width: 316, height: 440).padding(16).environment(\.colorScheme, .dark))
                 catalog.frame.size = catalog.fittingSize
                 snapshot(catalog, "CustomCatalog")
+                let personal = NSHostingView(
+                    rootView: Catalog(settings: settings, initialCategory: .personal)
+                        .frame(width: 316, height: 440).padding(16).environment(\.colorScheme, .dark))
+                personal.frame.size = personal.fittingSize
+                snapshot(personal, "PersonalCatalog")
                 let preview = NSHostingView(
                     rootView: WidgetFace(
                         tile: settings.design.tile(sampleKind)!, design: settings.design,

@@ -1,7 +1,7 @@
 import WebKit
 
 enum WebTools {
-    static func pack(_ directory: URL, to output: URL) throws -> String {
+    static func package(_ directory: URL) throws -> (Data, CustomWidget) {
         func read(_ name: String) throws -> Data {
             try WidgetLibrary.readBytes(directory.appendingPathComponent(name))
         }
@@ -24,7 +24,11 @@ enum WebTools {
         }
         let data = try JSONSerialization.data(
             withJSONObject: fields, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
-        let widget = try CustomWidget.decode(data)
+        return (data, try CustomWidget.decode(data))
+    }
+
+    static func pack(_ directory: URL, to output: URL) throws -> String {
+        let (data, widget) = try package(directory)
         try data.write(to: output, options: .withoutOverwriting)
         return "Packed \(widget.id) → \(output.path)"
     }

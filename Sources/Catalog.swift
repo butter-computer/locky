@@ -51,7 +51,7 @@ enum City: String, CaseIterable, Codable, Identifiable {
 enum SectionKind: String, CaseIterable {
     case time = "Time"
     case mac = "Mac"
-    case personal = "Daily"
+    case daily = "Daily"
     case github = "GitHub"
     case apps = "Apps"
     case custom = "Custom"
@@ -66,7 +66,7 @@ enum BuiltinWidget: String, CaseIterable {
     var details: (SectionKind, String, String, String, Int) {
         switch self {
         case .battery: (.mac, "Battery", "laptopcomputer", "Charge and power source", 0x78efb1)
-        case .weather: (.personal, "Weather", "cloud.sun.fill", "Current city · Open-Meteo", 0xffcd63)
+        case .weather: (.daily, "Weather", "cloud.sun.fill", "Current city · Open-Meteo", 0xffcd63)
         case .clock: (.time, "World clock", "globe", "Choose from 20 cities", 0x83dbff)
         case .week: (.time, "This week", "calendar", "Seven-day calendar strip", 0xff9494)
         case .year: (.time, "Year progress", "circle.grid.3x3.fill", "52 weeks in dots", 0xc9acff)
@@ -76,9 +76,9 @@ enum BuiltinWidget: String, CaseIterable {
         case .tokyo: (.time, "Tokyo", "clock", "Japan time", 0xff8398)
         case .sf: (.time, "San Francisco", "clock", "US Pacific time", 0xffc296)
         case .local: (.time, "Local time", "clock.fill", "24-hour clock", 0x91e4ee)
-        case .countdown: (.personal, "Countdown", "flag.fill", "Pick a date and a title", 0xffaf84)
-        case .focus: (.personal, "Focus timer", "timer", "Start a 25-minute session", 0xc3ef86)
-        case .note: (.personal, "Memo", "pencil.line", "A short public note", 0xffdb72)
+        case .countdown: (.daily, "Countdown", "flag.fill", "Pick a date and a title", 0xffaf84)
+        case .focus: (.daily, "Focus timer", "timer", "Start a 25-minute session", 0xc3ef86)
+        case .note: (.daily, "Memo", "pencil.line", "A short public note", 0xffdb72)
         case .contributions:
             (.github, "Contributions", "square.grid.3x3.fill", "Last year and activity map", 0x75ef9f)
         case .pulls: (.github, "Open pull requests", "arrow.triangle.pull", "Your open PR count", 0xb99dff)
@@ -99,7 +99,7 @@ enum BuiltinWidget: String, CaseIterable {
         case .linear: (.apps, "Linear", "circle.lefthalf.filled", "App session length", 0xadabff)
         case .claude: (.apps, "Claude", "sun.max.fill", "App session length", 0xffae92)
         case .codex: (.apps, "Codex", "chevron.left.forwardslash.chevron.right", "App session length", 0x94ceff)
-        case .steps: (.personal, "Steps", "figure.walk", "Sample · no health data", 0xff819c)
+        case .steps: (.daily, "Steps", "figure.walk", "Sample · no health data", 0xff819c)
         }
     }
 }
