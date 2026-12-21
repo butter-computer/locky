@@ -15,6 +15,13 @@ for name in afterglow miso orbit pressing swell; do
     "$locky" widgets render "$work/$name.json" "$work/$name-wide.png"
     "$locky" widgets render "$work/$name.json" "$work/$name-stack.png" --stacked --tap 0.5,0.75
 done
+for name in breeze afterglow orbit pressing swell; do
+    sourceDir="$work/$name"
+    if [[ $name == breeze ]]; then sourceDir="$work/src"; fi
+    cat Tests/Fixtures/starter-motion.js >> "$sourceDir/widget.js"
+    "$locky" widgets pack "$sourceDir" "$work/$name-motion.json"
+    "$locky" widgets render "$work/$name-motion.json" "$work/$name-motion.png"
+done
 fixture=Tests/Fixtures/interactive.json
 "$locky" widgets render "$fixture" "$work/wide.png" --tap 0.25,0.25
 "$locky" widgets render "$fixture" "$work/stacked.png" --stacked
