@@ -16,10 +16,10 @@ The app ships with six editable starters. In addition to Breeze, choose one of t
 
 | Starter | What it does | Interaction |
 | --- | --- | --- |
-| orbit | Reads ISS altitude, speed and coordinates from Where the ISS at every 30 seconds. The drifting illustration is decorative. | Tap to cycle readings. The stacked footer keeps both coordinates visible. |
-| afterglow | Uses Open-Meteo city sunrise and sunset predictions, refreshed hourly. Shows the next event in local time for that city. | Tap to cycle Tokyo, San Francisco and Mumbai. Use stacked mode to see both events. |
-| swell | Reads modeled waves off Honolulu, Cascais and Sydney from Open-Meteo Marine every 30 minutes. | Tap the left side to switch coasts or the boat to toggle meters and feet. Stacked mode adds direction. |
-| pressing | Displays the Apple Music US top ten, refreshed hourly. The record and bars are decorative. There is no audio playback. | Tap the record for the previous rank or the title for the next. Stacked mode adds arrow controls. |
+| orbit | Reads ISS altitude, speed and coordinates from Where the ISS at every 30 seconds. The station drifts above Earth and sends out radio pulses. | Tap the station for a map with a pulsing position marker. Tap the reading to cycle metrics. The stacked footer keeps both coordinates visible. |
+| afterglow | Uses Open-Meteo city sunrise and sunset predictions, refreshed hourly. Shows the next event in local time for that city. | Tap the city to cycle through Tokyo, San Francisco and Mumbai. Tap the sky to lift the balloon and switch between daylight duration and the next event. Use stacked mode to see both events. |
+| swell | Reads modeled waves off Honolulu, Cascais and Sydney from Open-Meteo Marine every 30 minutes. | Tap the left side to switch coasts or the boat to toggle meters and feet. Tap the water to make the dolphin jump. Stacked mode adds direction. |
+| pressing | Displays the Apple Music US top ten, refreshed hourly. The record and bars are decorative. There is no audio playback. | Tap the record for the previous rank or the title for the next. Tap the rank or equalizer to advance every five seconds. Tap again or choose a track to stop. Stacked mode adds arrow controls. |
 | miso | Shows your Mac’s local clock and a pixel cat that blinks, waves and swishes its tail. No network requests. | Tap the cat for a hop and hearts, or tap the time to switch between 12 and 24 hours. |
 
 For example, use these commands to try Miso. Skip install if the widget is already in your catalog.
@@ -48,7 +48,7 @@ A PNG captures one frame. To watch the animation, pin the widget and open **Edit
 
 ## Build a live widget in five minutes
 
-Breeze is an editable example bundled with Locky. It draws an SVG forecast, animates an indicator and lets you tap the reading to cycle metrics. In stacked mode you can select a metric directly. It uses London city coordinates and a public Open-Meteo forecast.
+Breeze is an editable example bundled with Locky. Tap the reading to cycle through temperature, wind and humidity. The illustration changes from drifting clouds to a spinning turbine to rain. Tap the chart to inspect a forecast hour in UTC, then tap the same point to return to current conditions. In stacked mode you can select a metric directly. It uses London city coordinates and a public Open-Meteo forecast.
 
 Run these commands in Terminal. Adjust LOCKY if you installed the app elsewhere.
 

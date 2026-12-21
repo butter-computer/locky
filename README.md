@@ -37,17 +37,18 @@ The [custom widget guide](docs/custom-widgets.md) is also under **… → Custom
 
 **Native widgets** still support the [reading goal](Examples/reading-goal.json), [Paris clock](Examples/paris-clock.json) and [countdown](Examples/launch-day.json) formats. These use the built-in styles and require no scripts.
 
-### Five more starters
+### Starter controls
 
-![Live previews of Orbit, Swell, Miso, Afterglow and Pressing](docs/images/collection.png)
+![Animation and tap previews of Orbit, Swell, Breeze, Afterglow and Pressing](docs/images/starters.gif)
 
 | Starter | Tap controls | Source |
 | --- | --- | --- |
-| [Orbit](Examples/orbit) | Cycle ISS altitude, speed and coordinates | [Where the ISS at](https://wheretheiss.at/w/developer) |
-| [Swell](Examples/swell) | Switch coasts on the left or change units on the boat | [Open-Meteo Marine](https://open-meteo.com/en/docs/marine-weather-api) |
+| [Breeze](Examples/breeze) | Change metrics on the left or tap a point on the forecast to inspect an hour | [Open-Meteo](https://open-meteo.com/en/docs) |
+| [Orbit](Examples/orbit) | Tap the ISS to open the map or the reading to cycle altitude, speed and coordinates | [Where the ISS at](https://wheretheiss.at/w/developer) |
+| [Swell](Examples/swell) | Switch coasts on the left, change units on the boat or tap the water for a dolphin jump | [Open-Meteo Marine](https://open-meteo.com/en/docs/marine-weather-api) |
 | [Miso](Examples/miso) | Pet the cat for a hop and hearts, or tap the clock to change formats | Local clock |
-| [Afterglow](Examples/afterglow) | Switch city to see the next sunrise or sunset | [Open-Meteo](https://open-meteo.com/en/docs) |
-| [Pressing](Examples/pressing) | Move back on the record or forward on the title | [Apple Music US chart](https://rss.marketingtools.apple.com/) |
+| [Afterglow](Examples/afterglow) | Switch cities on the left or tap the sky to toggle daylight duration | [Open-Meteo](https://open-meteo.com/en/docs) |
+| [Pressing](Examples/pressing) | Tap the record to go back, the title to advance or the rank to toggle automatic chart browsing | [Apple Music US chart](https://rss.marketingtools.apple.com/) |
 
 Use `widgets init DIR NAME` to copy any starter into a new directory. The [walkthrough](docs/custom-widgets.md#try-the-collection) covers rendering and installation.
 
