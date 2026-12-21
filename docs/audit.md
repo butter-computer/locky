@@ -1,3 +1,20 @@
+# Locky reliability checks
+
+## 1.9.0 audit
+
+| Pass | What changed | How to reproduce |
+| --- | --- | --- |
+| Startup and shutdown | The installed login job restarts on failure with a 15-second launch throttle. A fourth launch within two minutes without a normal quit pauses widgets and offers Resume Widgets. | Run `./Scripts/check-restart.zsh` for a forced stop and clean exit of a temporary job. Run `./test.sh --model` for the launch history, clock changes and clean quit. |
+| Session and display | A missing session dictionary during wake preserves the previous lock state. Retry a failed panel attachment once during a confirmed lock. A later lock, wake or preview can try again. Interrupted fades have a cleanup deadline. Closing the editor releases its previews. | Run `./test.sh` for the menu, simulated lock events, retry and fade. Run `./test.sh --offscreen` for 100 interrupted exits on two display geometries. |
+| Layout and files | Reject saved layouts over 64 KiB before decoding. Bound drag deltas before converting to integers. Serialize competing CLI installs across the capacity check and rename. | Run `./test.sh --stress` for 10,000 actions, 200 persistence checks, 100 drag boundaries, 4,000 mutated inputs, a locked directory, the 64-file limit and a named pipe. |
+| Data and rendering | Cancel provider work when its last pin disappears, use a monotonic refresh clock and coalesce wallpaper reads. Reload a lost renderer twice within a minute using the latest state. Ignore stale callbacks and past taps. | The stress suite reorders 10,000 overlapping batches. Offscreen checks exercise 2,000 poller cancellations, 40 fresh readings and WebKit termination callbacks in a hidden window. Run `./Scripts/check-web.zsh` after a release build to verify starter widgets and targeted clicks. |
+
+Local stress and offscreen checks also passed with Xcode AddressSanitizer. Leak detection was disabled. The older Command Line Tools sanitizer stalled inside its own initialization before the tests began.
+
+### Coverage limits
+
+The restart probe uses the installer's launch configuration and a disposable process. The renderer test injects WebKit's termination callback and waits for the replacement page to receive state. Tests leave the Mac unlocked. They do not reproduce physical display removal, power loss, a real locked session, every macOS release or every possible third-party script. A hung process can remain alive. The restart policy handles exits of the login job. During live checks GitHub and weather responded, Docker and Ollama were offline, Tailscale was stopped and WARP was off.
+
 # Locky 1.4 audit and verification
 
 ## Interface review

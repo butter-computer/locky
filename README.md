@@ -99,10 +99,12 @@ The default layout includes weather. Hide it to stop scheduled weather requests.
 | Symptom | What to check |
 | --- | --- |
 | No widgets | Confirm that at least one pin is visible. Try the ten-second preview. Locky runs in a signed-in session, so it cannot appear during FileVault unlock or at first login. |
-| Warning triangle | Locky couldn't attach the widget panels. Quit and reopen the app. Check compatibility after a macOS update. |
+| Warning triangle | Choose **… → Retry Preview**. Locky also retries a failed attachment once while locked and tries again on the next lock. Check compatibility after a macOS update. |
 | Wallpaper unavailable | Check file access for the current image, then choose **Retry**. Some dynamic backgrounds may not provide a readable still image. |
 | Offline or idle | Check the service and CLI sign-in. Music may need a new playback event. |
 | Unreadable layout | Locky starts with no visible widgets and saves the original data in the `design.recovery` preference before you rebuild your layout. |
+
+The per-user login agent restarts Locky after an unexpected exit. Three rapid failures within two minutes pause widget loading. Use **Resume Widgets** in the menu bar to try again. A web widget that loses its renderer gets two automatic retries per minute. If the widget stops, reopen the preview after checking its code.
 
 Update with `git pull --ff-only` and `./install.sh`. **… → Quit Locky** stops it until you reopen it or sign in again. Run `./uninstall.sh` to unload the login agent and move the installed app to the Trash. Preferences are preserved.
 
@@ -112,8 +114,10 @@ Update with `git pull --ff-only` and `./install.sh`. **… → Quit Locky** stop
 | --- | --- |
 | `./build.sh` | Compile, sign and verify `.build/Locky.app` without installing |
 | `./test.sh --model` | Isolated layout, recovery, provider and interaction tests without opening a window |
+| `./test.sh --stress` | Replay 10,000 actions, 4,000 altered inputs, 10,000 provider batches and widget library failure cases using temporary files and preferences |
+| `./Scripts/check-restart.zsh` | Verify restart and clean exit in a disposable login job. Requires a signed-in graphical session. |
 | `./Scripts/check-web.zsh` | After building, test the bundled starter and verify rendered pixels in both layouts and after a targeted click without network access |
-| `./test.sh --offscreen` | Render the editor at default and minimum sizes and check automatic wallpaper loading |
+| `./test.sh --offscreen` | Render the editor at default and minimum sizes and check wallpaper loading, renderer recovery, panel retirement and feed cancellation |
 | `./test.sh` | Exercise the menu, drag, resize, styles, clicks and simulated session changes on a 1512 × 982 primary display. Other sizes and locked sessions use offscreen checks. |
 | `./test.sh --providers` | Live GitHub and weather checks, local service probes and simulated playback. Requires network access and authenticated `gh`. |
 | `./install.sh --test` | Run the release build and test suite without replacing your installation |
