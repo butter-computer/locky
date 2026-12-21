@@ -50,14 +50,35 @@ struct AgentButton: View {
             )
             .frame(width: 74, height: 24)
         }
-        .accessibilityLabel(copied == true ? "Agent prompt copied" : "Copy agent prompt")
+        .overlay(alignment: .bottomTrailing) {
+            if copied == true {
+                HStack(spacing: 8) {
+                    Text("Paste into your agent").font(.callout.weight(.medium))
+                    Text("⌘V").font(.caption.weight(.semibold))
+                        .padding(.horizontal, 5).padding(.vertical, 2)
+                        .background(.primary.opacity(0.1), in: RoundedRectangle(cornerRadius: 4))
+                }
+                .fixedSize()
+                .padding(.horizontal, 11).padding(.vertical, 8)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 9))
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.primary.opacity(0.12)))
+                .shadow(color: .black.opacity(0.2), radius: 5, y: 2)
+                .padding(.bottom, 40)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
+        .accessibilityLabel(
+            copied == true ? "Prompt copied. Paste into your agent with Command V." : "Copy agent prompt"
+        )
         .help("Copy a prompt for your coding agent to create a widget")
         .task(id: sequence) {
-            guard sequence > 0 else { return }
+            guard copied != nil else { return }
             do {
-                try await Task.sleep(for: .seconds(2))
+                try await Task.sleep(for: .seconds(3))
                 copied = nil
             } catch {}
         }
+        .onDisappear { copied = nil }
     }
 }
