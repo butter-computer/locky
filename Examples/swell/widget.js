@@ -9,9 +9,13 @@ const layers = ['#54cedb', '#21a5c9', '#1372bd', '#1451ac', '#0b3683'].map((colo
   strip.setAttribute('d', 'M0 ' + (48 + i * 6) + ' ' + 'q20 -6 40 0t40 0 '.repeat(4) + 'V90H0Z');
   strip.setAttribute('stroke', i === 2 ? '#e5fcff' : '#ffffff4f');
   strip.setAttribute('stroke-width', i === 2 ? 1.4 : 0.5);
-  strip.style.animation = 'flow 6s linear infinite ' + -i * 1.6 + 's ' + (i % 2 ? 'reverse' : 'normal');
-  $(i < 2 ? '#back' : '#front').append(strip);
-  return strip;
+  const wave = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  wave.setAttribute('viewBox', '0 0 320 82');
+  wave.setAttribute('class', 'wave');
+  wave.append(strip);
+  wave.style.animation = 'flow 6s linear infinite ' + -i * 1.6 + 's ' + (i % 2 ? 'reverse' : 'normal');
+  $(i < 2 ? '#back' : '#front').append(wave);
+  return wave;
 });
 function draw() {
   const { status, data } = Locky.sources.sea;

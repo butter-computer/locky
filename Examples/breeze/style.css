@@ -37,7 +37,16 @@ i {
   background: var(--ink);
   border-radius: 100%;
   margin-right: 5px;
+  position: relative;
   animation: pulse 2s ease-in-out infinite;
+}
+i::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #9ef8c82e;
+  animation: halo 2s ease-in-out infinite;
 }
 small {
   margin-left: auto;
@@ -83,8 +92,16 @@ strong {
   right: 20px;
   top: 19px;
   width: 47px;
+  aspect-ratio: 72 / 42;
+  overflow: hidden;
 }
-.scene > g {
+.scene svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  overflow: visible;
+}
+.scene > div {
   display: none;
 }
 [data-metric='heat'] .heat,
@@ -93,23 +110,23 @@ strong {
   display: block;
 }
 .rays {
-  transform-origin: 40px 17px;
+  transform-origin: 55.55556% 40.47619%;
   animation: spin 10s linear infinite;
 }
 .cloud {
   animation: float 3s ease-in-out infinite;
 }
 .rotor {
-  transform-origin: 37px 18px;
+  transform-origin: 51.38889% 42.85714%;
   animation: spin 2.2s linear infinite;
 }
-.rain g path {
+.drop {
   animation: fall 0.96s ease-in infinite;
 }
-.rain g path:nth-child(2) {
+.drop:nth-child(3) {
   animation-delay: -0.6s;
 }
-.rain g path:last-child {
+.drop:last-child {
   animation-delay: -0.32s;
 }
 .chart {
@@ -163,7 +180,16 @@ nav .selected {
 @keyframes pulse {
   50% {
     opacity: 0.55;
-    box-shadow: 0 0 0 4px #9ef8c82e;
+  }
+}
+@keyframes halo {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+    transform: scale(2.33333);
   }
 }
 @keyframes spin {
@@ -173,7 +199,7 @@ nav .selected {
 }
 @keyframes float {
   50% {
-    transform: translateX(14px);
+    transform: translateX(19.44444%);
   }
 }
 @keyframes trace {
@@ -198,7 +224,7 @@ nav .selected {
     opacity: 1;
   }
   100% {
-    transform: translate(-4px, 12px);
+    transform: translate(-5.55556%, 28.57143%);
     opacity: 0;
   }
 }

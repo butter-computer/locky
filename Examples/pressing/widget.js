@@ -2,6 +2,7 @@ const $ = (s) => document.querySelector(s);
 const inks = ['#f84c73', '#45c5df', '#ff712e', '#a674ff', '#aada68'];
 const sleeves = ['#ff78a6', '#61d5ec', '#ff8757', '#bf99fa', '#93de80'];
 let rank = 0,
+  auto = false,
   timer = null;
 [6, 14, 18, 11, 15, 9, 5].forEach((h, i) => {
   const bar = document.createElement('div');
@@ -20,7 +21,13 @@ function draw() {
   const list = songs();
   rank = rank % (list.length || 1);
   const song = list[rank];
-  if (!Locky.motion || !Locky.interactive || list.length < 2) stop();
+  if (!Locky.interactive || list.length < 2) stop();
+  if (!Locky.motion && timer !== null) {
+    clearInterval(timer);
+    timer = null;
+  } else if (auto && Locky.motion && timer === null) {
+    timer = setInterval(() => change(1), 5000);
+  }
   $('main').style.setProperty('--sleeve', sleeves[rank % sleeves.length]);
   $('main').style.setProperty('--accent', inks[rank % inks.length]);
   $('b').textContent = song ? '#' + (rank + 1) : '—';
@@ -33,6 +40,7 @@ function draw() {
 }
 addEventListener('locky:update', draw);
 function stop() {
+  auto = false;
   clearInterval(timer);
   timer = null;
 }
@@ -68,7 +76,7 @@ function change(step) {
 }
 document.addEventListener('click', (e) => {
   if (e.target.closest('header,.bars') && Locky.motion && songs().length > 1) {
-    if (timer === null) timer = setInterval(() => change(1), 5000);
+    if (timer === null) auto = true;
     else stop();
     draw();
     $('b').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], {

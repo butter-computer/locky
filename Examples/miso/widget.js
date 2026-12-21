@@ -44,17 +44,32 @@ let twelve = false,
   petTime = -Infinity,
   hearts = 0,
   timer,
-  interval;
+  moving,
+  stacked;
 function rect(x, y, w, h, color) {
   c.fillStyle = color;
   c.fillRect(x, y, w, h);
 }
+// Rasterize each pixel sprite once. Moving it no longer needs hundreds of fills.
+const sprites = new WeakMap();
 function sprite(rows, x, y) {
-  rows.forEach((line, j) =>
-    [...line].forEach((key, i) => {
-      if (colors[key]) rect(x + i, y + j, 1, 1, colors[key]);
-    }),
-  );
+  let image = sprites.get(rows);
+  if (!image) {
+    image = document.createElement('canvas');
+    image.width = Math.max(...rows.map((row) => row.length));
+    image.height = rows.length;
+    const ctx = image.getContext('2d');
+    rows.forEach((line, j) => {
+      for (let i = 0; i < line.length; ++i) {
+        const color = colors[line[i]];
+        if (!color) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect(i, j, 1, 1);
+      }
+    });
+    sprites.set(rows, image);
+  }
+  c.drawImage(image, x, y);
 }
 function clock(now) {
   let h = now.getHours();
@@ -79,6 +94,17 @@ function clock(now) {
 }
 const head = cat.slice(0, 14);
 const body = cat.slice(14);
+const plant = ['  oo  ', ' oooo ', ' oooo ', 'o oo o', '  oo  ', '  oo  '];
+const cactus = [
+  '    s   ',
+  '  o s o ',
+  '  oosoo ',
+  '  oosoo ',
+  '   oso  ',
+  '   www  ',
+  '  wwwww ',
+  '  wwwww ',
+];
 const paw = ['  xxx  ', ' xwwwx ', 'xwpwpwx', 'xwwwwwx', ' xpppx ', ' xwwwx ', '  xxx  '];
 
 // Bend the tail from the base, delaying the tip so it follows the swing.
@@ -163,6 +189,7 @@ function paint() {
   if (scene.width !== 192) scene.width = 192;
   if (scene.height !== 2 * h) scene.height = 2 * h;
   c.setTransform(2, 0, 0, 2, 0, 0);
+  c.imageSmoothingEnabled = false;
   const floor = h - 6;
   const day = now.getHours() >= 7 && now.getHours() < 18;
   const frame = Locky.motion ? Math.floor(performance.now() / 100) : 0;
@@ -209,13 +236,9 @@ function paint() {
   rect(0, floor + 1, 96, 2, '#a84e68');
   drawCat(floor, frame, performance.now() - petTime, tall);
   if (tall) {
-    sprite(['  oo  ', ' oooo ', ' oooo ', 'o oo o', '  oo  ', '  oo  '], 11, floor - 11);
+    sprite(plant, 11, floor - 11);
     rect(12, floor - 5, 4, 5, '#f5a27a');
-    sprite(
-      ['    s   ', '  o s o ', '  oosoo ', '  oosoo ', '   oso  ', '   www  ', '  wwwww ', '  wwwww '],
-      78,
-      floor - 8,
-    );
+    sprite(cactus, 78, floor - 8);
   }
   if (lastMinute !== Math.floor(now.getTime() / 60000) || lastMode !== twelve) {
     lastMinute = Math.floor(now.getTime() / 60000);
@@ -223,13 +246,21 @@ function paint() {
     clock(now);
   }
 }
-function update() {
+function minuteTick() {
   paint();
-  const delay = Locky.motion ? 100 : 10000;
-  if (interval === delay) return;
+  timer = setTimeout(minuteTick, 60000 - (Date.now() % 60000));
+}
+function update() {
+  if (stacked === Locky.stacked && moving === Locky.motion) return;
+  stacked = Locky.stacked;
+  moving = Locky.motion;
   clearInterval(timer);
-  interval = delay;
-  timer = setInterval(paint, delay);
+  if (moving) {
+    paint();
+    timer = setInterval(paint, 100);
+  } else {
+    minuteTick();
+  }
 }
 addEventListener('locky:update', update);
 document.addEventListener('click', (event) => {

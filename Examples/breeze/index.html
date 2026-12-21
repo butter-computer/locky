@@ -4,32 +4,40 @@
     <strong id="reading">—</strong><span id="unit"></span>
     <span id="metric">Temperature</span>
   </button>
-  <svg class="scene" viewBox="0 0 72 42" aria-hidden="true">
-    <g class="heat">
-      <g class="rays" stroke="#ffe684" stroke-linecap="round" stroke-width="2.5">
+  <div class="scene" aria-hidden="true">
+    <div class="heat">
+      <svg viewBox="0 0 72 42" class="rays" stroke="#ffe684" stroke-linecap="round" stroke-width="2.5">
         <path d="M40 2v4m0 22v4M25 17h4m22 0h4M29 6l3 3m16 16 3 3M29 28l3-3M48 9l3-3" />
-      </g>
-      <circle cx="40" cy="17" r="8" fill="#ffcf64" />
-      <path
-        class="cloud"
-        d="M13 34a5 5 0 0 1 0-10 9 9 0 0 1 17-1 6 6 0 0 1 8 3 4 4 0 0 1-1 8Z"
-        fill="#dbfff8"
-      />
-    </g>
-    <g class="wind">
-      <path d="M35 40l1-22h2l1 22" fill="#b8edda" />
-      <path class="rotor" d="M37 18Q30 12 37 1V18Q46 15 52 27L37 18Q35 27 22 27Z" fill="#effff3" />
-      <circle cx="37" cy="18" r="2" fill="#76c8a3" />
-    </g>
-    <g class="rain">
-      <path d="M20 21a6 6 0 0 1 0-12 10 10 0 0 1 18-1 7 7 0 0 1 10 3 5 5 0 0 1-1 10Z" fill="#cfecff" />
-      <g stroke="#77dcff" stroke-width="2.5" stroke-linecap="round">
+      </svg>
+      <svg viewBox="0 0 72 42"><circle cx="40" cy="17" r="8" fill="#ffcf64" /></svg>
+      <svg class="cloud" viewBox="0 0 72 42">
+        <path d="M13 34a5 5 0 0 1 0-10 9 9 0 0 1 17-1 6 6 0 0 1 8 3 4 4 0 0 1-1 8Z" fill="#dbfff8" />
+      </svg>
+    </div>
+    <div class="wind">
+      <svg viewBox="0 0 72 42">
+        <path d="M35 40l1-22h2l1 22" fill="#b8edda" />
+      </svg>
+      <svg viewBox="0 0 72 42" class="rotor">
+        <path d="M37 18Q30 12 37 1V18Q46 15 52 27L37 18Q35 27 22 27Z" fill="#effff3" />
+        <circle cx="37" cy="18" r="2" fill="#76c8a3" />
+      </svg>
+    </div>
+    <div class="rain">
+      <svg viewBox="0 0 72 42">
+        <path d="M20 21a6 6 0 0 1 0-12 10 10 0 0 1 18-1 7 7 0 0 1 10 3 5 5 0 0 1-1 10Z" fill="#cfecff" />
+      </svg>
+      <svg class="drop" viewBox="0 0 72 42" stroke="#77dcff" stroke-width="2.5" stroke-linecap="round">
         <path d="M24 23l-2 5" />
+      </svg>
+      <svg class="drop" viewBox="0 0 72 42" stroke="#77dcff" stroke-width="2.5" stroke-linecap="round">
         <path d="M34 23l-2 5" />
+      </svg>
+      <svg class="drop" viewBox="0 0 72 42" stroke="#77dcff" stroke-width="2.5" stroke-linecap="round">
         <path d="M44 23l-2 5" />
-      </g>
-    </g>
-  </svg>
+      </svg>
+    </div>
+  </div>
   <svg class="chart" viewBox="0 0 64 38" preserveAspectRatio="none" aria-label="Hourly forecast">
     <defs>
       <linearGradient id="wash" x1="0" x2="0" y1="0" y2="1">
