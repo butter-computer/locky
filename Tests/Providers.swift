@@ -1,6 +1,17 @@
 import Foundation
 
 func checkProviders() {
+    let local = Feed()
+    var layout = Design(tiles: [Tile(kind: .battery)])
+    for _ in 0..<1000 { local.refresh(layout, local: false) }
+    check(local.values[.battery] == nil, "no Mac sampling during 1,000 idle refreshes")
+    local.refresh(layout)
+    check(
+        local.values[.battery] != nil && local.values[.storage] == nil && local.values[.memory] == nil,
+        "sample only requested Mac readings on return")
+    layout.tiles.removeAll()
+    local.refresh(layout, local: false)
+    check(local.values[.battery] == nil, "drop removed local reading")
     var pending = PendingRequests()
     let batch = pending.begin([.pulls, .reviews])
     check(pending.invalidate(.pulls) == nil, "keep shared batch alive")

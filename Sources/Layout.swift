@@ -180,6 +180,9 @@ final class WidgetSettings: ObservableObject {
         }
     }
     @Published var showWallpaper: Bool { didSet { defaults.set(showWallpaper, forKey: "showWallpaper") } }
+    @Published var displayAwake = true
+    @Published var editorVisible = true
+    var editorMotion: Bool { motion && displayAwake && editorVisible }
     @Published var previewing = false
     @Published var unavailable = false
     @Published private(set) var recoveryNeeded = false

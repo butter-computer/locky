@@ -71,6 +71,12 @@ extension AppDelegate {
         guard let host = panels[kind]?.contentView else { throw WidgetError("No Miso panel") }
         let panel = try await ready(host, count: 1)
         try await framesChange(panel, expected: enabled, label: "Miso live panel frames")
+        displaySlept()
+        try await Task.sleep(for: .milliseconds(300))
+        try await framesChange(panel, expected: false, label: "Miso paused during simulated display sleep")
+        syncSession()
+        try await Task.sleep(for: .milliseconds(300))
+        try await framesChange(panel, expected: enabled, label: "Miso resumed after simulated wake")
         endPreview()
     }
 }

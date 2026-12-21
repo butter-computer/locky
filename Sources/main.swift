@@ -39,6 +39,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if TESTS
+            if testing && CommandLine.arguments.contains("--profile") {
+                Task { @MainActor in
+                    do { try await self.profileWidgets() } catch { check(false, "Profile failed — \(error)") }
+                    exit(0)
+                }
+                return
+            }
             if testing
                 && (sessionLocked || NSScreen.screens.first?.frame.size != CGSize(width: 1512, height: 982)
                     || CommandLine.arguments.contains("--offscreen")
@@ -90,24 +97,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 suspensionBehavior: .coalesce)
         }
         feed.start()
-        feed.refresh(settings.design)
         refreshTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             guard let self else { return }
             self.reloadWidgets()
-            self.feed.refresh(self.settings.design)
+            self.feed.refresh(self.settings.design, local: self.needsLocalReadings)
             self.checkWallpaper()
         }
+        refreshTimer?.tolerance = 5
         statusItem.button?.target = self
         statusItem.button?.action = #selector(toggleManager)
 
-        let manager = Manager(
-            settings: settings, feed: feed, preview: { [weak self] in self?.togglePreview() },
-            edit: { [weak self] in self?.openEditor() }, quit: { NSApp.terminate(nil) }, pasteboard: promptBoard)
-        let controller = NSHostingController(rootView: manager)
-        // Measure the destination without having AppKit jump to its preferred size.
-        controller.sizingOptions = [.intrinsicContentSize]
-        popover.contentViewController = controller
-        sizeMenu()
         popover.delegate = self
         popover.behavior = .transient
         popover.animates = !testing
@@ -141,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             suspensionBehavior: .deliverImmediately)
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(
-            self, selector: #selector(stopUnlockWatch),
+            self, selector: #selector(displaySlept),
             name: NSWorkspace.screensDidSleepNotification, object: nil)
         workspace.addObserver(
             self, selector: #selector(checkWallpaper), name: NSWorkspace.activeSpaceDidChangeNotification,
@@ -180,10 +179,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     @objc func reloadWidgets() {
         guard !testing, WidgetLibrary.user.reload() else { return }
-        feed.refresh(settings.design)
+        feed.refresh(settings.design, local: needsLocalReadings)
         settings.objectWillChange.send()
         settings.onChange?()
         settings.onMenuResize?()
+    }
+
+    private func prepareManager() {
+        guard popover.contentViewController == nil else { return }
+        let manager = Manager(
+            settings: settings, feed: feed, preview: { [weak self] in self?.togglePreview() },
+            edit: { [weak self] in self?.openEditor() }, quit: { NSApp.terminate(nil) }, pasteboard: promptBoard)
+        let controller = NSHostingController(rootView: manager)
+        // Measure the destination without having AppKit jump to its preferred size.
+        controller.sizingOptions = [.intrinsicContentSize]
+        popover.contentViewController = controller
+    }
+
+    private var needsLocalReadings: Bool {
+        settings.displayAwake
+            && (locked || settings.previewing || popover.isShown
+                || (settings.editorVisible && editor?.isVisible == true))
     }
 
     @objc func toggleManager() {
@@ -195,6 +211,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         if settings.previewing { endPreview() }
         reloadWidgets()
         settings.catalog = false
+        prepareManager()
         feed.refresh(settings.design)
         sizeMenu()
         NSApp.activate(ignoringOtherApps: true)
@@ -242,11 +259,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // A queued size request can run while AppKit is dismissing the popover.
         stopMenuResize()
         if settings.catalog { settings.catalog = false }
+        if !popover.isShown { popover.contentViewController = nil }
     }
 
     func openEditor() {
         guard !locked, let screen = NSScreen.screens.first else { return }
         reloadWidgets()
+        feed.refresh(settings.design)
         endPreview()
         popover.close()
         NSApp.activate(ignoringOtherApps: true)
@@ -277,6 +296,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         window.center()
         window.makeKeyAndOrderFront(nil)
         editor = window
+        settings.editorVisible = true
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -284,19 +304,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // Drop the hosting controller and any web previews when the editor closes.
         editor = nil
         editorWasOpen = false
+        feed.releaseWallpaperImage()
     }
 
     @objc func checkWallpaper() {
-        guard editor?.isVisible == true, !locked, settings.showWallpaper || settings.design.tint == .wallpaper
+        guard editor?.isVisible == true, settings.editorVisible, !locked,
+            settings.showWallpaper || settings.design.tint == .wallpaper
         else { return }
         feed.refreshWallpaper()
     }
 
     func powerChanged() {
-        if settings.design.tile(.battery)?.shown == true { feed.refresh(settings.design) }
+        if needsLocalReadings && settings.design.tile(.battery)?.shown == true { feed.refreshBattery() }
     }
 
-    @objc private func stopUnlockWatch() {
+    @objc func displaySlept() {
+        stopUnlockWatch()
+        settings.displayAwake = false
+    }
+
+    func windowDidChangeOcclusionState(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === editor else { return }
+        let visible = window.occlusionState.contains(.visible)
+        guard visible != settings.editorVisible else { return }
+        settings.editorVisible = visible
+        if visible && !locked {
+            feed.refresh(settings.design)
+            checkWallpaper()
+        }
+    }
+
+    private func stopUnlockWatch() {
         unlockWatch?.invalidate()
         unlockWatch = nil
     }
@@ -334,6 +372,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             editorWasOpen = editor?.isVisible == true
         }
         editor?.orderOut(nil)
+        if editor != nil { settings.editorVisible = false }
         locked = true
         watchUnlock()
         feed.refresh(settings.design)
@@ -349,6 +388,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         locked = false
         fadePanels()
         if editorWasOpen {
+            settings.editorVisible = true
             editor?.orderFront(nil)
             checkWallpaper()
             editorWasOpen = false
@@ -356,7 +396,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     @objc func syncSession() {
+        if !settings.displayAwake { settings.displayAwake = true }
         guard let state = sessionState else {
+            feed.refresh(settings.design, local: needsLocalReadings)
             if locked { watchUnlock() }
             return
         }
@@ -366,7 +408,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         } else if locked {
             didUnlock()
         } else {
-            feed.refresh(settings.design)
+            feed.refresh(settings.design, local: needsLocalReadings)
             refresh()
         }
     }
@@ -411,7 +453,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // until the new screen configuration or the unlock transition arrives.
         guard let screen = NSScreen.screens.first else { return }
         panelExit.finish()
-        if settings.design.tint == .wallpaper { feed.refreshWallpaper() }
+        if settings.design.tint == .wallpaper { feed.refreshWallpaper(keepImage: editor != nil) }
         let active = settings.design.shown
         for kind in Array(panels.keys) where !active.contains(where: { $0.kind == kind }) {
             panels.removeValue(forKey: kind)?.dismiss()

@@ -148,7 +148,7 @@ struct TileInspector: View {
                 WidgetFace(
                     tile: tile, design: settings.design,
                     reading: Reading.read(tile.kind, at: tick.date, design: settings.design, data: feed.values),
-                    date: tick.date, wallpaper: feed.wallpaper.color, webMotion: settings.motion
+                    date: tick.date, wallpaper: feed.wallpaper.color, webMotion: settings.editorMotion
                 )
                 .frame(width: 192, height: tile.stacked ? 162 : 82)
                 .frame(maxWidth: .infinity).frame(height: 194)

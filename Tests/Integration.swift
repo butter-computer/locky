@@ -64,6 +64,15 @@ extension AppDelegate {
 
     @MainActor func verifyManager() async throws {
         try await Task.sleep(for: .milliseconds(250))
+        check(popover.contentViewController == nil, "defer menu creation while unlocked")
+        for _ in 0..<3 {
+            statusItem.button?.performClick(nil)
+            try await Task.sleep(for: .milliseconds(190))
+            check(popover.isShown, "recreate menu")
+            popover.close()
+            try await Task.sleep(for: .milliseconds(100))
+            check(popover.contentViewController == nil, "release hidden menu")
+        }
         statusItem.button?.performClick(nil)
         try await Task.sleep(for: .milliseconds(350))
         guard let view = popover.contentViewController?.view, popover.isShown else {
@@ -73,7 +82,8 @@ extension AppDelegate {
         check(icon?.isTemplate == true && icon?.size == NSSize(width: 20, height: 20), "Wink Stack menu icon")
         check(icon?.accessibilityDescription == "Locky", "menu icon accessibility label")
         snapshot(view, "Manager")
-        let art = Wallpaper.load(URL(fileURLWithPath: ".build/Manager.png"))
+        // The menu can be almost monochrome when the system uses graphite or the app is inactive.
+        let art = Wallpaper.load(URL(fileURLWithPath: "docs/images/locky.png"))
         check(art.image != nil && art.color != Wallpaper().color, "thumbnail and extracted accent")
         mouse(view, 284, view.bounds.height - 32)
         try await Task.sleep(for: .milliseconds(220))
@@ -243,6 +253,7 @@ extension AppDelegate {
         snapshot(view, "Trying")
         editor?.close()
         check(editor == nil, "release the closed editor")
+        check(feed.wallpaper.image == nil, "drop the closed editor's full wallpaper")
         togglePreview()
         after(0.8) { self.verifyPanel() }
     }

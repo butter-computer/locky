@@ -98,7 +98,8 @@ struct LayoutCanvas: View {
                                 WidgetFace(
                                     tile: t, design: d,
                                     reading: Reading.read(t.kind, at: tick.date, design: d, data: feed.values),
-                                    date: tick.date, wallpaper: feed.wallpaper.color, webMotion: settings.motion
+                                    date: tick.date, wallpaper: feed.wallpaper.color,
+                                    webMotion: settings.editorMotion
                                 )
                                 .frame(width: CGFloat(t.width) * unit, height: CGFloat(t.height) * unit)
                                 .contentShape(Rectangle())
@@ -165,7 +166,7 @@ struct DemoFace: View {
     @ObservedObject var feed: Feed
     @StateObject private var touch = TouchState()
     var body: some View {
-        LiveFace(tile: tile, settings: settings, feed: feed, touch: touch)
+        LiveFace(tile: tile, settings: settings, feed: feed, touch: touch, inEditor: true)
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
             .accessibilityLabel(tile.kind.title)

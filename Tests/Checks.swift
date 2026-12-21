@@ -155,6 +155,9 @@ extension AppDelegate {
             d.tiles = []
             feed.refresh(d)
             check(feed.values[.music]?.value == "Idle", "stop retaining music on hide")
+            check(feed.values[.codex] == nil && feed.values[.linear] == nil, "skip unrequested apps")
+            d.tiles = Grid.arranged([Tile(kind: .codex), Tile(kind: .linear)])
+            feed.refresh(d)
             check(feed.values[.codex] != nil && feed.values[.linear] != nil, "app session data")
             print("Provider checks passed")
             exit(0)

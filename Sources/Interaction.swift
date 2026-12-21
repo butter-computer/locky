@@ -129,11 +129,14 @@ struct LiveFace: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var entered = false
     @State private var shimmer = false
-    var animate: Bool { settings.motion && !reduce }
+    var inEditor = false
+    var animate: Bool {
+        settings.motion && settings.displayAwake && (!inEditor || settings.editorVisible) && !reduce
+    }
     var body: some View {
         if let web = tile.kind.webWidget {
             WebTile(
-                widget: web, tile: settings.design.tile(tile.kind) ?? tile, motion: settings.motion,
+                widget: web, tile: settings.design.tile(tile.kind) ?? tile, motion: animate,
                 interactive: settings.clicks, hovered: settings.clicks && touch.hovered,
                 pressed: settings.clicks && touch.pressed, tap: touch.webTap
             )
@@ -153,7 +156,7 @@ struct LiveFace: View {
         return TimelineView(
             .periodic(
                 from: Calendar.current.dateInterval(of: .minute, for: Date())?.start ?? Date(),
-                by: timer || clock ? 1 : 60)
+                by: settings.displayAwake && (!inEditor || settings.editorVisible) && (timer || clock) ? 1 : 60)
         ) { tick in
             let front = Reading.read(tile.kind, at: tick.date, design: d, data: feed.values)
             let shown = detail ? front.detail(for: tile.kind, at: tick.date, design: d) : front
@@ -169,12 +172,6 @@ struct LiveFace: View {
                         removal: .opacity.combined(with: .offset(y: -5))) : .identity
             )
             .animation(animate ? .easeOut(duration: 0.22) : nil, value: shown.value)
-        }
-        .overlay {
-            if touch.hovered && settings.clicks {
-                RoundedRectangle(cornerRadius: current.stacked ? 28 : 40)
-                    .strokeBorder(.white.opacity(0.32), lineWidth: 1.3)
-            }
         }
         .scaleEffect(animate ? (!entered ? 0.96 : touch.pressed ? 0.96 : touch.hovered ? 1.018 : 1) : 1)
         .opacity(!entered && animate ? 0 : 1)

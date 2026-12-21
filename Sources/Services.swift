@@ -227,37 +227,43 @@ enum Providers {
         return Reading("Offline", k.title)
     }
 
-    static func mac() -> [WidgetKind: Reading] {
+    static func mac(_ kinds: Set<WidgetKind>) -> [WidgetKind: Reading] {
         var values = [WidgetKind: Reading]()
-        let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
-        values[.running] = Reading(String(apps.count), "Open apps")
-        for k in WidgetKind.allCases {
-            guard let id = k.appID else { continue }
-            let date = apps.first { $0.bundleIdentifier == id }?.launchDate
-            values[k] = Reading(
-                date.map { Reading.duration(-$0.timeIntervalSinceNow) } ?? "Closed", k.title,
-                extra: date?.formatted(date: .omitted, time: .shortened), label: "Opened at")
+        if kinds.contains(.running) || kinds.contains(where: { $0.appID != nil }) {
+            let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+            if kinds.contains(.running) { values[.running] = Reading(String(apps.count), "Open apps") }
+            for k in kinds {
+                guard let id = k.appID else { continue }
+                let date = apps.first { $0.bundleIdentifier == id }?.launchDate
+                values[k] = Reading(
+                    date.map { Reading.duration(-$0.timeIntervalSinceNow) } ?? "Closed", k.title,
+                    extra: date?.formatted(date: .omitted, time: .shortened), label: "Opened at")
+            }
         }
-        if let b = Battery.read() {
-            values[.battery] = Reading(
-                "\(b.percent)%", b.status, Double(b.percent) / 100, icon: b.pluggedIn ? "bolt.fill" : nil)
-        } else {
-            values[.battery] = Reading("AC", "Power adapter")
+        if kinds.contains(.battery) {
+            if let b = Battery.read() {
+                values[.battery] = Reading(
+                    "\(b.percent)%", b.status, Double(b.percent) / 100, icon: b.pluggedIn ? "bolt.fill" : nil)
+            } else {
+                values[.battery] = Reading("AC", "Power adapter")
+            }
         }
         var load = [Double](repeating: 0, count: 3)
-        if getloadavg(&load, 3) > 0 {
+        if kinds.contains(.load), getloadavg(&load, 3) > 0 {
             values[.load] = Reading(
                 String(format: "%.2f", load[0]), "1 min load",
                 min(1, load[0] / Double(ProcessInfo.processInfo.processorCount)))
         }
         let disk = URL(fileURLWithPath: "/")
-        if let cap = try? disk.resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityKey]),
+        if kinds.contains(.storage),
+            let cap = try? disk.resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityKey]),
             let total = cap.volumeTotalCapacity, let free = cap.volumeAvailableCapacity, total > 0
         {
             values[.storage] = Reading(
                 "\(free/1_000_000_000) GB", "Disk free", Double(free) / Double(total),
                 extra: "\((total-free)/1_000_000_000) GB", label: "Disk used")
         }
+        guard kinds.contains(.memory) else { return values }
         var vm = vm_statistics64()
         var count = mach_msg_type_number_t(MemoryLayout.size(ofValue: vm) / MemoryLayout<integer_t>.size)
         let host = mach_host_self()
@@ -308,13 +314,24 @@ final class Feed: NSObject, ObservableObject {
     private var modified = [WidgetKind: ContinuousClock.Instant]()
     private var pending = PendingRequests()
     private var jobs: [UUID: Task<[WidgetKind: Reading], Never>] = [:]
-    private let network = NWPathMonitor()
+    private var network: NWPathMonitor?
     private var enabled = Set<WidgetKind>()
     private var city: City?
     private var monitorStarted = false
     private(set) var lastArt: URL?
     @Published private(set) var loadingWallpaper = false
     private var requestID = UUID()
+    private var keepWallpaperImage = false
+    private var sampledArt: URL?
+    func releaseWallpaperImage() {
+        keepWallpaperImage = false
+        if wallpaper.image != nil { wallpaper.image = nil }
+    }
+    func refreshBattery() {
+        if let battery = Providers.mac([.battery])[.battery], values[.battery] != battery {
+            values[.battery] = battery
+        }
+    }
 
     // A previous selection may grant access to this file, but never decides which image to show.
     static func currentImage(_ desktop: URL?, bookmark: Data?) -> URL? {
@@ -331,15 +348,22 @@ final class Feed: NSObject, ObservableObject {
         return desktop
     }
 
-    func refreshWallpaper(force: Bool = false) {
+    func refreshWallpaper(force: Bool = false, keepImage: Bool = true) {
         guard let screen = NSScreen.screens.first else { return }
         let desktop = NSWorkspace.shared.desktopImageURL(for: screen)
         let fill = NSWorkspace.shared.desktopImageOptions(for: screen)?[.fillColor] as? NSColor
         let fallback = Wallpaper(
             color: Color(nsColor: fill?.blended(withFraction: 0.32, of: .white) ?? .controlAccentColor))
         let url = Self.currentImage(desktop, bookmark: UserDefaults.standard.data(forKey: "previewBookmark"))
-        if lastArt == url && (loadingWallpaper || (!force && wallpaper.image != nil)) { return }
+        keepWallpaperImage = keepImage
+        if lastArt == url
+            && (loadingWallpaper
+                || (!force && (wallpaper.image != nil || (!keepImage && sampledArt == url && url != nil))))
+        {
+            return
+        }
         let changed = lastArt != url
+        if changed { sampledArt = nil }
         lastArt = url
         let token = UUID()
         requestID = token
@@ -353,7 +377,10 @@ final class Feed: NSObject, ObservableObject {
         Task { @MainActor [weak self] in
             let result = await Task.detached(priority: .userInitiated) { Wallpaper.load(url) }.value
             guard let self, self.requestID == token else { return }
-            self.wallpaper = result.image == nil ? fallback : result
+            self.sampledArt = result.image == nil ? nil : url
+            var next = result.image == nil ? fallback : result
+            if !self.keepWallpaperImage { next.image = nil }
+            self.wallpaper = next
             self.loadingWallpaper = false
         }
     }
@@ -361,19 +388,29 @@ final class Feed: NSObject, ObservableObject {
     func start() {
         if monitorStarted { return }
         monitorStarted = true
-        network.pathUpdateHandler = { [weak self] path in
+        for name in ["com.spotify.client.PlaybackStateChanged", "com.apple.Music.playerInfo"] {
+            DistributedNotificationCenter.default().addObserver(
+                self, selector: #selector(track(_:)), name: .init(name), object: nil)
+        }
+    }
+
+    private func observeNetwork(_ active: Bool) {
+        guard active != (network != nil) else { return }
+        network?.cancel()
+        network = nil
+        guard active else { return }
+        let network = NWPathMonitor()
+        self.network = network
+        network.pathUpdateHandler = { [weak self, weak network] path in
+            guard let self, let network, network === self.network else { return }
             let label =
                 path.status != .satisfied
                 ? "Offline"
                 : path.usesInterfaceType(.wifi)
                     ? "Wi-Fi" : path.usesInterfaceType(.wiredEthernet) ? "Ethernet" : "Online"
-            self?.values[.network] = Reading(label, "Network")
+            if self.values[.network]?.value != label { self.values[.network] = Reading(label, "Network") }
         }
         network.start(queue: .main)
-        for name in ["com.spotify.client.PlaybackStateChanged", "com.apple.Music.playerInfo"] {
-            DistributedNotificationCenter.default().addObserver(
-                self, selector: #selector(track(_:)), name: .init(name), object: nil)
-        }
     }
 
     @objc func track(_ n: Notification) {
@@ -386,11 +423,12 @@ final class Feed: NSObject, ObservableObject {
         )
     }
 
-    func refresh(_ design: Design, force: Bool = false) {
+    func refresh(_ design: Design, force: Bool = false, local: Bool = true) {
         WebFeeds.shared.sync(Set(design.shown.flatMap { $0.kind.webWidget?.sources ?? [] }), force: force)
         let active = Set(design.shown.map(\.kind))
         var invalid = enabled.subtracting(active)
         enabled = active
+        observeNetwork(active.contains(.network))
         if city != design.city {
             city = design.city
             invalid.insert(.weather)
@@ -399,9 +437,11 @@ final class Feed: NSObject, ObservableObject {
         for kind in invalid {
             if let id = pending.invalidate(kind) { jobs.removeValue(forKey: id)?.cancel() }
             modified[kind] = nil
-            if kind != .network { next[kind] = nil }
+            next[kind] = nil
         }
-        next.merge(Providers.mac()) { _, new in new }
+        // A hidden pin can still be selected in the inspector. Keep its local preview
+        // available without enabling any of its background API requests.
+        if local { next.merge(Providers.mac(Set(design.tiles.map(\.kind)))) { _, new in new } }
         let player = next[.music]?.caption == "Music" ? "com.apple.Music" : "com.spotify.client"
         if !enabled.contains(.music) || next[.music] == nil
             || !NSWorkspace.shared.runningApplications.contains(where: { player == $0.bundleIdentifier })
@@ -449,7 +489,7 @@ final class Feed: NSObject, ObservableObject {
     }
 
     deinit {
-        network.cancel()
+        network?.cancel()
         for job in jobs.values { job.cancel() }
     }
 }
