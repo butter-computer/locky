@@ -44,6 +44,7 @@ write_launch_agent() {
     plutil -insert Label -string "$identifier" "$plist"
     plutil -insert ProgramArguments -json '[]' "$plist"
     plutil -insert ProgramArguments.0 -string "$executable" "$plist"
+    plutil -insert ProgramArguments.1 -string "--login-agent" "$plist"
     plutil -insert LimitLoadToSessionType -string Aqua "$plist"
     plutil -insert RunAtLoad -bool true "$plist"
     plutil -insert KeepAlive -json '{"SuccessfulExit":false}' "$plist"

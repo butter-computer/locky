@@ -68,6 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        watchdog.stop()
         if !testing { startup.clear() }
     }
 
@@ -483,6 +484,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 if CommandLine.arguments.dropFirst().first == "widgets" {
     WidgetCommand.run(Array(CommandLine.arguments.dropFirst(2)))
 }
+
+let watchdog = Watchdog()
+#if !TESTS
+    if CommandLine.arguments.dropFirst().first == "--login-agent" {
+        watchdog.start()
+    } else if CommandLine.arguments.count == 1,
+        Bundle.main.bundleURL.standardizedFileURL
+            == FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Applications/Locky.app", isDirectory: true).standardizedFileURL,
+        Providers.run(["/bin/launchctl"], ["kickstart", "gui/\(getuid())/com.buttercomputer.Locky"], timeout: 4)
+            != nil
+    {
+        // Reopening the installed app after Quit should restore the managed job.
+        // If the agent was unloaded, continue as a standalone app instead.
+        exit(0)
+    }
+#endif
 
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)

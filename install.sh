@@ -16,7 +16,7 @@ mkdir -p "$HOME/Applications" "$HOME/Library/LaunchAgents"
 stage=$(mktemp -d "$HOME/Applications/.locky.XXXXXXXX")
 plist="$stage/$label.plist"
 ditto .build/Locky.app "$stage/Locky.app"
-codesign --verify --strict "$stage/Locky.app"
+codesign --verify --deep --strict "$stage/Locky.app"
 write_launch_agent "$plist" "$label" "$app/Contents/MacOS/Locky"
 
 wasLoaded=0
@@ -44,8 +44,18 @@ if [[ -f "$agent" ]]; then mv "$agent" "$stage/previous.plist"; fi
 mv "$stage/Locky.app" "$app"
 mv "$plist" "$agent"
 launchctl bootstrap "$domain" "$agent"
+# The app and its helper must both be running before discarding the backup.
+check_watchdog() {
+    local parent
+    parent=$(launchctl print "$domain/$label" | awk '/^[[:space:]]*pid =/ {print $3; exit}')
+    [[ -n "$parent" ]] && pgrep -P "$parent" -x LockyWatchdog >/dev/null
+}
 sleep 1
-launchctl print "$domain/$label" | grep -q 'state = running'
+for i in {1..20}; do
+    check_watchdog && break
+    sleep 0.25
+done
+check_watchdog || { echo "Locky watchdog failed to start." >&2; exit 1; }
 trap - EXIT
 
 # Keep the original app and agent out of LaunchServices and the login directory.
