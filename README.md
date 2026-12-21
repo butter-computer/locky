@@ -2,9 +2,9 @@
 
 Interactive lock screen widgets for macOS. Pick from 34 built-in widgets or [build your own](docs/custom-widgets.md).
 
-![Witty’s layout editor with six widgets, including Miso the pixel cat, along the right edge](docs/images/layout.png)
+![Witty lock screen preview with six widgets and Miso the pixel cat over a green and black wallpaper](docs/images/preview.png)
 
-[Full lock screen preview](docs/images/preview.png)
+![Orbit, Swell, Breeze, Afterglow and Pressing animating and responding to clicks](docs/images/starters.gif)
 
 ## Install
 
@@ -27,6 +27,8 @@ cd witty
 ## Get started
 
 Open Witty in the menu bar. Pin widgets in **View Catalogue**, arrange them in **Edit Layout**, then choose **… → Try Widgets for 10 Seconds** to preview without locking.
+
+![Witty’s layout editor with six widgets, including Miso the pixel cat, along the right edge](docs/images/layout.png)
 
 Anyone at your Mac can see your widgets. Turn off **Lock screen clicks** to disable interactions.
 
