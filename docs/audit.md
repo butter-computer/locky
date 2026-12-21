@@ -1,5 +1,17 @@
 # Locky reliability checks
 
+## 1.9.1 hang recovery
+
+The installed login job starts a signed helper before AppKit launches. A timer in the main run loop's common modes writes a byte to a private pipe every three seconds. Writes are nonblocking. If the helper exits, the next pulse starts a replacement. Normal shutdown closes the pipe.
+
+After 30 seconds of silence and five more seconds of confirmation, the helper checks its parent and pipe again. It can only stop the parent Locky executable in its own bundle. The existing login job then restarts Locky under the same rapid-failure limit. The installer checks both processes before discarding its backup.
+
+- `./test.sh --model` includes 10,000 simulated timing cases covering early timers, sleep, scheduling delays, recovery during confirmation and sustained missed heartbeats.
+- `./Scripts/check-watchdog.zsh` uses production timeouts in a disposable AppKit job. It suspends the process, blocks the main thread, stops the helper, pauses for 31 seconds and checks clean exit. Only the test job receives signals.
+- Local release verification uses a temporary bundle identifier and isolated preferences. The real Mac stays unlocked.
+
+This detects a stalled main run loop while macOS, the helper and the login agent can still run. A stalled background operation can leave the main loop responsive. A system-wide freeze or suspension of both processes can delay recovery. Sleep is tested through clock simulations. Standalone builds and widget CLI commands run without supervision.
+
 ## 1.9.0 audit
 
 | Pass | What changed | How to reproduce |
@@ -13,7 +25,7 @@ Local stress and offscreen checks also passed with Xcode AddressSanitizer. Leak 
 
 ### Coverage limits
 
-The restart probe uses the installer's launch configuration and a disposable process. The renderer test injects WebKit's termination callback and waits for the replacement page to receive state. Tests leave the Mac unlocked. They do not reproduce physical display removal, power loss, a real locked session, every macOS release or every possible third-party script. A hung process can remain alive. The restart policy handles exits of the login job. During live checks GitHub and weather responded, Docker and Ollama were offline, Tailscale was stopped and WARP was off.
+The restart probe uses the installer's launch configuration and a disposable process. The renderer test injects WebKit's termination callback and waits for the replacement page to receive state. Tests leave the Mac unlocked. They do not reproduce physical display removal, power loss, a real locked session, every macOS release or every possible third-party script. Version 1.9.0 handled exits only. Version 1.9.1 adds the watchdog described above. During live checks GitHub and weather responded, Docker and Ollama were offline, Tailscale was stopped and WARP was off.
 
 # Locky 1.4 audit and verification
 
