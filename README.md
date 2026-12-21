@@ -120,6 +120,7 @@ Update with `git pull --ff-only` and `./install.sh`. **… → Quit Locky** stop
 | `./Scripts/check-watchdog.zsh` | After building, exercise a process freeze, a blocked main thread, a lost helper, a 31-second pause and clean quit in a temporary GUI login job. Allow about two minutes. |
 | `./Scripts/check-restart.zsh` | Verify restart and clean exit in a disposable login job. Requires a signed-in graphical session. |
 | `./Scripts/check-web.zsh` | After building, test the bundled starter and verify rendered pixels in both layouts and after a targeted click without network access |
+| `./test.sh --profile` | Show ten click-through panels on the unlocked desktop using offline data, then dismiss them. See [resource measurements](docs/audit.md#1100-resource-measurements). |
 | `./test.sh --offscreen` | Render the editor at default and minimum sizes and check wallpaper loading, renderer recovery, panel retirement and feed cancellation |
 | `./test.sh` | Exercise the menu, drag, resize, styles, clicks and simulated session changes on a 1512 × 982 primary display. Other sizes and locked sessions use offscreen checks. |
 | `./test.sh --providers` | Live GitHub and weather checks, local service probes and simulated playback. Requires network access and authenticated `gh`. |

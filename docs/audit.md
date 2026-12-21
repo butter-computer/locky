@@ -1,5 +1,24 @@
 # Locky reliability checks
 
+## 1.10.0 resource measurements
+
+Locky now builds the menu when it opens and releases it on close. With the menu, editor and preview closed on an unlocked Mac, it skips local system readings. Opening a surface refreshes the relevant readings. Configured live feeds keep their refresh schedules. Unchanged widget files reuse their validated contents. Closing the editor releases its wallpaper thumbnail.
+
+| Workload | Metric | 1.9.1 | 1.10.0 |
+| --- | --- | ---: | ---: |
+| Unlocked, idle app and watchdog | CPU, share of one core | 0.0705% | 0.0173% |
+| | Mean physical footprint | 29.03 MiB | 14.46 MiB |
+| | Process energy over 126 seconds | 182.35 mJ | 30.08 mJ |
+| Ten visible panels including WebKit | CPU, share of one core | 45.7% | 11.3% |
+| | Mean physical footprint | 253.09 MiB | 244.79 MiB |
+| | Process energy over approximately 8 seconds | 3.42 J | 1.42 J |
+
+Both versions ran on the same Apple silicon Mac with macOS 27.3. Samples used `proc_pid_rusage` with `RUSAGE_INFO_V6`, CPU time divided by elapsed time, mean physical footprint sampled once per second and the change in `ri_energy_nj`. Energy counters vary with scheduling and exclude costs such as the display and WindowServer. They cannot predict battery life.
+
+- **Idle.** Two signed release builds ran side by side with isolated preferences, Miso and nine built-in widgets, no API requests and two minute-based refreshes. The watchdog alone used 0.0006% CPU in both runs and about 1 MiB. Its three-second heartbeat and recovery timeouts are unchanged.
+- **Visible.** Run `./test.sh --profile` from an unlocked desktop. The optimized test build shows six offline web starters and four native panels. Sample from `ready` for eight seconds after the three-second warmup. Include the host, six new WebContent processes and the new WebKit GPU and networking processes. The table averages two runs per version in old, new, new, old order. All six content processes exited within four seconds of dismissal. WebKit still held about 19 MiB in the GPU process at that point.
+- **Motion and interaction.** Run `./test.sh` on the supported display size to check Miso's moving frames, simulated display sleep and wake, clicks and the unlock fade. Run `./Scripts/check-web.zsh` after building to exercise the starter designs. These checks use previews. They do not measure dropped frames on the real lock screen.
+
 ## 1.9.1 hang recovery
 
 The installed login job starts a signed helper before AppKit launches. A timer in the main run loop's common modes writes a byte to a private pipe every three seconds. Writes are nonblocking. If the helper exits, the next pulse starts a replacement. Normal shutdown closes the pipe.
