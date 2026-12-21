@@ -252,6 +252,7 @@ extension AppDelegate {
                         try await self.verifyFade(outgoing)
                         try await verifyWebRecovery()
                         try await verifyFeedUpdates()
+                        try await stressViews(settings: self.settings, feed: self.feed)
                     } catch {
                         check(false, "Offscreen integration failed — \(error)")
                     }

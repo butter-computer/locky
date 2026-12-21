@@ -462,6 +462,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 }
 
 #if TESTS
+    if CommandLine.arguments.contains("--stress") {
+        runStress()
+        exit(0)
+    }
     if CommandLine.arguments.contains("--model") {
         checkLayout()
         exit(0)

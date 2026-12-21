@@ -23,6 +23,8 @@ jobs:
           plutil -lint Info.plist
       - name: Run isolated regression tests
         run: ./test.sh --model
+      - name: Stress layouts, widget installation and provider interleavings
+        run: .build/LockyTests --test --stress
       - name: Build and verify signature
         run: ./build.sh
       - name: Check bundled widget guide and examples
