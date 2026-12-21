@@ -66,6 +66,10 @@ func checkCustomWidgets() throws {
     }
     check((try? CustomWidget.decode(Data(count: 16385))) == nil, "limit file size")
     let path = library.folder.appendingPathComponent("reading-goal.json")
+    try Data(original.utf8).write(to: path)
+    check(
+        library.reload() && Reading.read(kind, at: date, design: saved, data: [:]).value == "6 of 10",
+        "same-size in-place edit")
     try Data("{".utf8).write(to: path)
     check(library.reload() && WidgetLibrary.current.errors.count == 1, "invalid file diagnostic")
     check(!kind.available && saved.shown.count == 5 && Design.load(prefs) == saved, "missing widget isolated")

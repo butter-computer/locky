@@ -214,9 +214,25 @@ private actor FixtureAPI {
     check(browser.issue == "Widget stopped", "bound repeated failures")
     var fields = try JSONSerialization.jsonObject(with: data) as! [String: Any]
     fields["id"] = "replacement"
+    fields["sources"] = [["name": "demo", "url": "https://example.com/feed", "refreshSeconds": 120]]
     let replacement = try CustomWidget.decode(JSONSerialization.data(withJSONObject: fields))
     browser.present(replacement, stacked: false, motion: false, interactive: false, readings: [:])
     try await waitForState()
+    let source = replacement.sources!.first!
+    let readings = [source: WebReading(data: Data("[17]".utf8), updated: Date())]
+    browser.present(replacement, stacked: false, motion: true, interactive: true, readings: readings)
+    for _ in 0..<1000 {
+        browser.present(replacement, stacked: false, motion: true, interactive: true, readings: readings)
+    }
+    browser.present(
+        replacement, stacked: false, motion: true, interactive: true, hovered: true, readings: readings)
+    let kept = try await browser.evaluateJavaScript(
+        "latest.state.hovered && latest.state.sources.demo.data[0] === 17")
+    check(kept as? Bool == true, "retain sources on hover")
+    browser.present(replacement, stacked: false, motion: true, interactive: true, hovered: true, readings: [:])
+    let cleared = try await browser.evaluateJavaScript(
+        "latest.state.sources.demo.status === 'loading' && !latest.state.sources.demo.data")
+    check(cleared as? Bool == true, "drop expired payload")
     browser.webViewWebContentProcessDidTerminate(browser)
     browser.shutdown()
     try await Task.sleep(for: .milliseconds(550))

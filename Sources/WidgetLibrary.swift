@@ -14,6 +14,31 @@ struct WidgetLibrary {
     // Only the app's main thread publishes a new catalog. Persisted pins store an ID, never file contents.
     private(set) static var current = Snapshot()
 
+    // Only cache successful decodes. Check the opened descriptor on every scan
+    // so a deleted, unreadable or replaced file never keeps its previous face.
+    private struct Revision: Equatable {
+        let device: dev_t
+        let inode: ino_t
+        let bytes: off_t
+        let modified: timespec
+        let changed: timespec
+
+        init(_ file: stat) {
+            device = file.st_dev
+            inode = file.st_ino
+            bytes = file.st_size
+            modified = file.st_mtimespec
+            changed = file.st_ctimespec
+        }
+
+        static func == (a: Self, b: Self) -> Bool {
+            a.device == b.device && a.inode == b.inode && a.bytes == b.bytes
+                && a.modified.tv_sec == b.modified.tv_sec && a.modified.tv_nsec == b.modified.tv_nsec
+                && a.changed.tv_sec == b.changed.tv_sec && a.changed.tv_nsec == b.changed.tv_nsec
+        }
+    }
+    private static var revisions: [URL: Revision] = [:]
+
     func ensureFolder() throws {
         try FileManager.default.createDirectory(
             at: folder, withIntermediateDirectories: true,
@@ -29,6 +54,14 @@ struct WidgetLibrary {
     }
 
     static func readBytes(_ url: URL) throws -> Data {
+        try withFile(url) { file, _ in try bytes(file) }
+    }
+
+    private static func bytes(_ file: FileHandle) throws -> Data {
+        try file.read(upToCount: CustomWidget.maxSize + 1) ?? Data()
+    }
+
+    private static func withFile<T>(_ url: URL, read: (FileHandle, Revision) throws -> T) throws -> T {
         let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         guard fd >= 0 else {
             throw WidgetError("Cannot open widget file. Check file access and avoid symbolic links.")
@@ -39,10 +72,15 @@ struct WidgetLibrary {
         guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_size <= CustomWidget.maxSize else {
             throw WidgetError("Use a regular file of at most 256 KiB.")
         }
-        return try file.read(upToCount: CustomWidget.maxSize + 1) ?? Data()
+        return try read(file, Revision(info))
     }
 
     func scan() -> Snapshot {
+        var revisions: [URL: Revision] = [:]
+        return scan(revisions: &revisions, reuse: false)
+    }
+
+    private func scan(revisions: inout [URL: Revision], reuse: Bool) -> Snapshot {
         var next = Snapshot()
         guard FileManager.default.fileExists(atPath: folder.path) else { return next }
         do {
@@ -54,11 +92,19 @@ struct WidgetLibrary {
             if files.count > 64 { next.errors.append("Only the first 64 widget files are loaded.") }
             for url in files.prefix(64) {
                 do {
-                    let (_, widget) = try Self.read(url)
-                    guard url.lastPathComponent == widget.id + ".json" else {
-                        throw WidgetError("File name must be \(widget.id).json.")
+                    try Self.withFile(url) { file, revision in
+                        let id = url.deletingPathExtension().lastPathComponent
+                        if reuse, Self.revisions[url] == revision, let widget = Self.current.widgets[id] {
+                            next.widgets[id] = widget
+                        } else {
+                            let widget = try CustomWidget.decode(Self.bytes(file))
+                            guard url.lastPathComponent == widget.id + ".json" else {
+                                throw WidgetError("File name must be \(widget.id).json.")
+                            }
+                            next.widgets[widget.id] = widget
+                        }
+                        revisions[url] = revision
                     }
-                    next.widgets[widget.id] = widget
                 } catch { next.errors.append("\(url.lastPathComponent) — \(error.localizedDescription)") }
             }
         } catch { next.errors.append(error.localizedDescription) }
@@ -66,7 +112,9 @@ struct WidgetLibrary {
     }
 
     @discardableResult func reload() -> Bool {
-        let next = scan()
+        var revisions: [URL: Revision] = [:]
+        let next = scan(revisions: &revisions, reuse: true)
+        Self.revisions = revisions
         guard Self.current != next else { return false }
         Self.current = next
         return true

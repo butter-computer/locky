@@ -38,7 +38,12 @@ final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
     private var frameStarted = false
     private var lastTap: UUID?
     private var payload: [String: Any] = [:]
-    private var sent: NSDictionary?
+    private struct State: Equatable {
+        let stacked, motion, interactive, hovered, pressed: Bool
+        let readings: [WebReading?]
+    }
+    private var lastState: State?
+    private var sent = false
     private var rules: WKContentRuleList?
     private var pageLoad: WKNavigation?
     private weak var failureLabel: NSTextField?
@@ -92,19 +97,32 @@ final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
             failures.removeAll()
             current = widget
             lastTap = tap?.id
-            sent = nil
+            lastState = nil
+            sent = false
             ready = false
             start()
         }
-        var sources: [String: Any] = [:]
-        for source in widget.sources ?? [] {
-            sources[source.name] = (readings[source] ?? WebReading()).payload
+        let inputs = widget.sources ?? []
+        let state = State(
+            stacked: stacked, motion: motion, interactive: interactive,
+            hovered: hovered, pressed: pressed, readings: inputs.map { readings[$0] })
+        if lastState != state {
+            // Hovering and pressing change the controls, not the JSON feed.
+            if lastState?.readings != state.readings {
+                var sources: [String: Any] = [:]
+                for (source, reading) in zip(inputs, state.readings) {
+                    sources[source.name] = (reading ?? WebReading()).payload
+                }
+                payload["sources"] = sources
+            }
+            payload["stacked"] = stacked
+            payload["motion"] = motion
+            payload["interactive"] = interactive
+            payload["hovered"] = hovered
+            payload["pressed"] = pressed
+            lastState = state
+            sent = false
         }
-        let state: [String: Any] = [
-            "stacked": stacked, "motion": motion, "interactive": interactive,
-            "hovered": hovered, "pressed": pressed, "sources": sources,
-        ]
-        payload = state
         if let tap, tap.id != lastTap {
             lastTap = tap.id
             if interactive && ready {
@@ -117,9 +135,8 @@ final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
 
     private func send(tap: WebTap? = nil) {
         guard ready, !failed, let pageLoad else { return }
-        let snapshot = payload as NSDictionary
-        guard tap != nil || !snapshot.isEqual(sent) else { return }
-        sent = snapshot
+        guard tap != nil || !sent else { return }
+        sent = true
         var arguments: [String: Any] = ["state": payload]
         if let point = tap?.point { arguments["tap"] = ["x": Double(point.x), "y": Double(point.y)] }
         callAsyncJavaScript(
@@ -134,7 +151,7 @@ final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
     private func start() {
         guard let current, rules != nil else { return }
         ready = false
-        sent = nil
+        sent = false
         failureLabel?.removeFromSuperview()
         issue = nil
         failed = false
@@ -146,6 +163,8 @@ final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
     func shutdown() {
         retry?.cancel()
         current = nil
+        lastState = nil
+        payload.removeAll()
         pageLoad = nil
         ready = false
         stopLoading()
@@ -255,8 +274,12 @@ final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
                 const {state,tap} = e.data;
                 window.Locky = state;
                 const attrs = document.documentElement.dataset;
-                attrs.layout = state.stacked ? "stacked" : "wide";
-                for (const k of ["motion","interactive","hovered","pressed"]) attrs[k] = state[k] ? "on" : "off";
+                const layout = state.stacked ? "stacked" : "wide";
+                if (attrs.layout !== layout) attrs.layout = layout;
+                for (const k of ["motion","interactive","hovered","pressed"]) {
+                  const value = state[k] ? "on" : "off";
+                  if (attrs[k] !== value) attrs[k] = value;
+                }
                 if (first) {
                   first = false;
                   const script = document.createElement("script");
@@ -302,7 +325,8 @@ final class WidgetBrowser: WKWebView, WKNavigationDelegate, WKUIDelegate {
             addEventListener("message",e=>{if(e.source===widget.contentWindow && e.data==="widget-error") window.widgetError=true});
             addEventListener("message",e=>{if(e.source===widget.contentWindow && e.data==="widget-ready") window.widgetReady=true});
             window.deliver=(state,tap)=>{
-              height=state.stacked?162:82;fit();
+              const nextHeight=state.stacked?162:82;
+              if(height!==nextHeight) { height=nextHeight; fit(); }
               if(tap) {
                 const r=widget.getBoundingClientRect();
                 const x=(tap.x*innerWidth-r.left)/r.width, y=(tap.y*innerHeight-r.top)/r.height;
