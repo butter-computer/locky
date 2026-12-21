@@ -80,33 +80,59 @@ extension AppDelegate {
                 "Agent copies again while the hint is visible")
             let view = popover.contentViewController!.view
             snapshot(view, "AgentCopied")
-            mouse(view, 240, 28)
+            Task { @MainActor in
+                do {
+                    try await self.verifyCatalogueNavigation(view)
+                } catch {
+                    check(false, "Catalogue test interrupted — \(error)")
+                }
+            }
         }
-        after(1.62) { [self] in
-            let view = popover.contentViewController!.view
-            check(settings.catalog, "View Catalogue")
-            snapshot(view, "Catalog")
-            print("Popover size", popover.contentSize)
-            mouse(view, 305, 365)
+    }
+
+    @MainActor func verifyCatalogueNavigation(_ view: NSView) async throws {
+        func navigate(toCatalogue: Bool) async throws {
+            let initial = view.bounds.size
+            guard let top = view.window?.frame.maxY else { throw WidgetError("Menu closed during navigation") }
+            var heights = [initial.height]
+            mouse(view, toCatalogue ? 240 : 60, toCatalogue ? 28 : initial.height - 32)
+            for _ in 0..<25 {
+                try await Task.sleep(for: .milliseconds(16))
+                check(view.bounds.width == initial.width && view.window?.frame.maxY == top, "menu anchor")
+                heights.append(view.bounds.height)
+            }
+            check(settings.catalog == toCatalogue && view.bounds.size == view.fittingSize, "page settled")
+            let animated = settings.motion && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            let steps = Set(heights).count
+            check(animated ? steps > 2 : steps == 2, "menu resize respects motion")
+            check(heights == heights.sorted(by: toCatalogue ? (<) : (>)), "menu moves in one direction")
         }
-        after(1.90) { [self] in
-            check(settings.design.tile(.day) != nil, "pin Day from catalog")
-            let view = popover.contentViewController!.view
-            mouse(view, 60, view.bounds.height - 32)
-        }
-        after(2.2) { [self] in
-            let view = popover.contentViewController!.view
-            check(!settings.catalog && settings.design.tile(.day) != nil, "Back keeps the new pin")
-            snapshot(view, "BackToPins")
-            mouse(view, 295, 79)
-        }
-        after(2.5) { [self] in
+
+        try await navigate(toCatalogue: true)
+        snapshot(view, "Catalog")
+        mouse(view, 305, 365)
+        try await Task.sleep(for: .milliseconds(300))
+        check(settings.design.tile(.day) != nil, "pin Day from catalogue")
+        try await navigate(toCatalogue: false)
+        check(settings.design.tile(.day) != nil, "Back keeps the new pin")
+        snapshot(view, "BackToPins")
+        settings.motion = false
+        try await navigate(toCatalogue: true)
+        try await navigate(toCatalogue: false)
+        settings.motion = true
+        print("Catalogue navigation passed with and without animation")
+        mouse(view, 295, 79)
+        testEditor()
+    }
+
+    func testEditor() {
+        after(0.3) { [self] in
             check(!settings.design.tiles[0].shown, "switch")
             settings.toggle(.battery)
             let view = popover.contentViewController!.view
             mouse(view, 118, view.bounds.height - 32)
         }
-        after(3.15) { [self] in
+        after(0.95) { [self] in
             guard let view = editor?.contentView else {
                 print("editor not open")
                 exit(1)
@@ -116,12 +142,12 @@ extension AppDelegate {
             snapshot(view, "Editor")
             print("Wallpaper", feed.wallpaper.image?.size as Any, "Initial", settings.design.tiles[0])
         }
-        after(3.5) { [self] in
+        after(1.3) { [self] in
             let view = editor!.contentView!
             snapshot(view, "Editor")
             mouse(view, 232, 331, dx: -80, dy: 95)
         }
-        after(4.0) { [self] in
+        after(1.8) { [self] in
             let view = editor!.contentView!
             snapshot(view, "Moved")
             let t = settings.design.tiles[0]
@@ -129,14 +155,14 @@ extension AppDelegate {
             check(t.x == 9 && t.y == 43, "Drag")
             mouse(view, 207, 448, dx: 43, dy: 24)
         }
-        after(4.5) { [self] in
+        after(2.3) { [self] in
             let view = editor!.contentView!
             snapshot(view, "Resized")
             print("Resized", settings.design.tiles[0])
             check(settings.design.tiles[0].width > 15, "resize")
             mouse(view, 1166, 392)
         }
-        after(4.8) { [self] in
+        after(2.6) { [self] in
             check(settings.design.tiles[0].stacked, "stacked")
             snapshot(editor!.contentView!, "Stacked")
             mouse(editor!.contentView!, 1179, 518)

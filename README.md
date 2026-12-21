@@ -79,7 +79,7 @@ Run `"$HOME/Applications/Locky.app/Contents/MacOS/Locky" widgets init my-cat mis
 - **Theme** sets the default for native widgets. Override it with **Style** on individual native widgets. Bare and Minimal have transparent backgrounds.
 - **Accent** can follow widget colors, the wallpaper or your Mac accent, or use one shared swatch. Terminal and Minimal have fixed colors.
 - **Current wallpaper** loads your primary display’s wallpaper automatically. Turning it off hides the image in the editor. Locky never changes your system wallpaper. Choosing the wallpaper accent still reads the image to extract its color.
-- **Animations** controls entrances, glints, gauges, clock hands and click transitions. Locky respects Reduce Motion.
+- **Animations** controls catalogue transitions, widget entrances, glints, gauges, clock hands and click transitions. Locky respects Reduce Motion.
 - **Lock screen clicks** enables web controls and native alternate views. Native details stay open for eight seconds. Click again to return immediately. The year widget shows days until January, contributions show the last seven days, and the focus timer toggles a real 25-minute session shared with the editor. Disable clicks to let mouse input pass through widgets.
 
 ## Widgets and data
