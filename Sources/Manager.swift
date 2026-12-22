@@ -186,6 +186,7 @@ struct Manager: View {
     let preview: () -> Void
     let edit: () -> Void
     let quit: () -> Void
+    let checkUpdates: () -> Void
     var pasteboard: NSPasteboard = .general
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -236,6 +237,7 @@ struct Manager: View {
                         } catch { NSAlert(error: error).runModal() }
                     }
                     Divider()
+                    Button("Check for Updates…", action: checkUpdates)
                     Button("Quit Witty", action: quit).keyboardShortcut("q")
                 } label: {
                     Image(systemName: "ellipsis.circle").font(.system(size: 17))

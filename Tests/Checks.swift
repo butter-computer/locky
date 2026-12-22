@@ -2,9 +2,10 @@ import SwiftUI
 
 func checkLayout() {
     do {
+        try checkUpdates()
         try checkCustomWidgets()
         try checkWebWidgets()
-    } catch { check(false, "Custom widgets \(error)") }
+    } catch { check(false, "Update or widget checks failed — \(error)") }
     checkRecovery()
     checkProviders()
     let desktop = URL(fileURLWithPath: NSHomeDirectory() + "/Downloads/wallpaper.jpg")
@@ -221,7 +222,8 @@ extension AppDelegate {
                 snapshot(style, "Styles")
                 let menu = NSHostingView(
                     rootView: Manager(
-                        settings: settings, feed: feed, preview: {}, edit: {}, quit: {}, pasteboard: promptBoard))
+                        settings: settings, feed: feed, preview: {}, edit: {}, quit: {}, checkUpdates: {},
+                        pasteboard: promptBoard))
                 menu.frame.size = menu.fittingSize
                 snapshot(menu, "Pinned")
                 check(

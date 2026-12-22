@@ -4,7 +4,10 @@ cd "${0:A:h}"
 source Scripts/session.zsh
 oldName=LockWidgets
 legacy=local.nihal.LockWidgets
-if [[ $# == 2 && "${1:-}" == --upgrade-from ]]; then
+updating=0
+if [[ $# == 3 && "$1" == --update ]]; then
+    updating=1
+elif [[ $# == 2 && "${1:-}" == --upgrade-from ]]; then
     oldName="${2:t:r}"
     if [[ ! "$oldName" =~ '^[A-Za-z][A-Za-z0-9]{0,39}$' || "${oldName:l}" == witty ||
           "$2" != "$HOME/Applications/$oldName.app" || ! -f "$2/Contents/Resources/CustomWidgets.txt" ||
@@ -19,12 +22,23 @@ elif [[ $# != 0 && ( $# != 1 || "${1:-}" != --test ) ]]; then
 fi
 oldApp="$HOME/Applications/$oldName.app"
 oldAgent="$HOME/Library/LaunchAgents/$legacy.plist"
-./build.sh
-./test.sh
-if [[ "${1:-}" == --test ]]; then exit 0; fi
+if (( ! updating )); then
+    ./build.sh
+    ./test.sh
+    if [[ "${1:-}" == --test ]]; then exit 0; fi
+fi
 
 validate_install "$app" "$agent" "$label" Witty
-validate_install "$oldApp" "$oldAgent" "$legacy" "$oldName"
+if (( updating )); then
+    # The updater already built and tested this revision. Reject stale or concurrent installs.
+    info=.build/Witty.app/Contents/Info.plist
+    [[ "$2" == <-> && "$3" == <-> && "$3" -gt "$2" && -f "$agent" &&
+        "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" == "$2" &&
+        "$(plutil -extract CFBundleVersion raw "$info")" == "$3" &&
+        "$(plutil -extract CFBundleIdentifier raw "$info")" == "$label" ]] || exit 1
+else
+    validate_install "$oldApp" "$oldAgent" "$legacy" "$oldName"
+fi
 mkdir -p "$HOME/Applications" "$HOME/Library/LaunchAgents"
 stage=$(mktemp -d "$HOME/Applications/.witty.XXXXXXXX")
 plist="$stage/$label.plist"
@@ -35,7 +49,7 @@ write_launch_agent "$plist" "$label" "$app/Contents/MacOS/Witty"
 wasLoaded=0
 legacyLoaded=0
 job_loaded "$label" && wasLoaded=1
-job_loaded "$legacy" && legacyLoaded=1
+if (( ! updating )) && job_loaded "$legacy"; then legacyLoaded=1; fi
 rollback() {
     set +e
     if [[ ! -e "$plist" ]]; then
@@ -51,7 +65,7 @@ rollback() {
 }
 trap rollback EXIT
 stop_install "$label" "$app/Contents/MacOS/Witty"
-stop_install "$legacy" "$oldApp/Contents/MacOS/$oldName"
+if (( ! updating )); then stop_install "$legacy" "$oldApp/Contents/MacOS/$oldName"; fi
 if [[ "${1:-}" == --upgrade-from ]]; then
     "$stage/Witty.app/Contents/MacOS/Witty" --upgrade-from "$oldName"
 fi
@@ -75,7 +89,7 @@ check_watchdog || { echo "Witty watchdog failed to start." >&2; exit 1; }
 trap - EXIT
 
 # Keep the original app and agent out of LaunchServices and the login directory.
-if [[ -e "$oldApp" || -e "$oldAgent" ]]; then
+if (( ! updating )) && [[ -e "$oldApp" || -e "$oldAgent" ]]; then
     archive=$(mktemp -d "$PWD/.build/legacy.XXXXXXXX")
     if [[ -f "$oldAgent" ]]; then mv "$oldAgent" "$archive/agent.plist"; fi
     if [[ -e "$oldApp" ]]; then mv "$oldApp" "$archive/previous.backup"; fi

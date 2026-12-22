@@ -12,6 +12,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private let startup = Startup(defaults: .standard)
     private var recovering = false
     let popover = NSPopover()
+    @MainActor private lazy var updater = AppUpdater()
+
+    @objc private func checkForUpdates() {
+        Task { @MainActor in
+            guard !sessionLocked else { return }
+            popover.close()
+            updater.show()
+        }
+    }
+
     private var menuResize: (link: CADisplayLink, start: CFTimeInterval, from: CGFloat, target: CGSize)?
     lazy var promptBoard = testing ? NSPasteboard.withUniqueName() : .general
     var previewEnd: Timer?
@@ -66,6 +76,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             let retry = menu.addItem(
                 withTitle: "Resume Widgets", action: #selector(resumeWidgets), keyEquivalent: "")
             retry.target = self
+            menu.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+                .target = self
             menu.addItem(
                 withTitle: "Quit Witty", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
             statusItem.menu = menu
@@ -189,7 +201,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         guard popover.contentViewController == nil else { return }
         let manager = Manager(
             settings: settings, feed: feed, preview: { [weak self] in self?.togglePreview() },
-            edit: { [weak self] in self?.openEditor() }, quit: { NSApp.terminate(nil) }, pasteboard: promptBoard)
+            edit: { [weak self] in self?.openEditor() }, quit: { NSApp.terminate(nil) },
+            checkUpdates: { [weak self] in self?.checkForUpdates() }, pasteboard: promptBoard)
         let controller = NSHostingController(rootView: manager)
         // Measure the destination without having AppKit jump to its preferred size.
         controller.sizingOptions = [.intrinsicContentSize]

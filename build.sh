@@ -8,6 +8,7 @@ codesign --force --sign - "$app/Contents/Helpers/WittyWatchdog"
 plutil -lint Info.plist
 cp Info.plist "$app/Contents/"
 mkdir -p "$app/Contents/Resources"
+cp Scripts/Update.zsh "$app/Contents/Resources/"
 cp docs/custom-widgets.md "$app/Contents/Resources/CustomWidgets.txt"
 for starter in Breeze Afterglow Miso Orbit Pressing Swell; do
     mkdir -p "$app/Contents/Resources/$starter"
