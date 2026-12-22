@@ -32,7 +32,9 @@ cd witty
 
 ## Update
 
-From your existing Witty folder on `main`, run `git pull --ff-only && ./install.sh`. Your layout and widgets stay in place. [Update with an agent](agent-install.md#update-witty)
+Open **Witty → … → Check for Updates…** in the menu bar, then choose **Update & Restart**. Your layout and widgets stay in place.
+
+On versions before 1.13, [update once with an agent](agent-install.md#update-witty) or run `git pull --ff-only && ./install.sh` from your Witty folder on `main`.
 
 ## Get started
 

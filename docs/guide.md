@@ -2,7 +2,11 @@
 
 ## Upgrading
 
-Pushing a new version to GitHub leaves the installed app unchanged. To update, open Terminal in the folder you cloned, on the `main` branch, and run
+In Witty 1.13 and later, open the menu bar icon and choose **… → Check for Updates…**. Update checks are manual. GitHub widgets refresh separately. If a newer build is available, choose **Update & Restart** or **Later**.
+
+Witty verifies the release signature, fetches that exact revision into a temporary folder, then builds and tests it locally with Apple’s Command Line Tools. This can take a few minutes. You can close the update window while it works. Witty restarts with your layout, preferences and custom widgets intact. Your original source folder stays untouched. A failed build leaves the current app in place. If the new login job or watchdog fails to start, the installer attempts to restore the previous version.
+
+**Older versions or manual updates** — Open Terminal in the folder you cloned, on the `main` branch, and run
 
 ```sh
 git pull --ff-only && ./install.sh

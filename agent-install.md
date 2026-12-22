@@ -60,7 +60,7 @@ git rev-parse HEAD
 
 The installer builds, signs and tests the app. Preview windows may briefly take focus. Tests can save images containing the wallpaper under `.build/`. Keep that folder private. The default Weather widget can make a request during testing or first launch.
 
-On success, the installer starts `~/Applications/Witty.app` through `~/Library/LaunchAgents/com.buttercomputer.Witty.plist`. An existing Witty installation restarts with its saved preferences. For future updates, rerun the installer from the updated checkout.
+On success, the installer starts `~/Applications/Witty.app` through `~/Library/LaunchAgents/com.buttercomputer.Witty.plist`. An existing Witty installation restarts with its saved preferences. For future updates, open **Witty → … → Check for Updates…** in the menu bar.
 
 If the installer fails, report the failed step and any staging path. Preserve backups and resolve the cause before retrying. Do not skip failed tests or replace unrelated files. For a build and test run without installing, use `./install.sh --test`.
 
@@ -94,7 +94,9 @@ Leave the user's pins, account connections and custom widgets alone unless reque
 
 ## Update Witty
 
-Paste this into a coding agent on the Mac where Witty is installed.
+With Witty 1.13 or later, choose **… → Check for Updates… → Update & Restart** in the menu bar. Witty builds the signed revision in a temporary folder and leaves your checkout alone.
+
+For older versions or a manual update, paste this into a coding agent on the Mac where Witty is installed.
 
 ```text
 Update Witty from https://github.com/butter-computer/witty using the Update Witty section of agent-install.md. Keep my layout, widget files and local edits. Verify the running app and watchdog without locking my Mac.
