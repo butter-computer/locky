@@ -30,11 +30,15 @@ cd witty
 ./install.sh
 ```
 
+## Update
+
+From your existing Witty folder on `main`, run `git pull --ff-only && ./install.sh`. Your layout and widgets stay in place. [Update with an agent](agent-install.md#update-witty)
+
 ## Get started
 
 Open Witty in the menu bar. Pin widgets in **View Catalogue**, arrange them in **Edit Layout**, then choose **… → Try Widgets for 10 Seconds** to preview without locking.
 
-![Witty’s layout editor with six widgets, including Miso the pixel cat, along the right edge](docs/images/layout.png)
+![Witty’s layout editor showing Liquid Glass widgets, Miso and the Fade on unlock switch](docs/images/layout.png)
 
 Anyone at your Mac can see your widgets. Turn off **Lock screen clicks** to disable interactions.
 

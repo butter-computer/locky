@@ -2,6 +2,16 @@
 
 ## Upgrading
 
+Pushing a new version to GitHub leaves the installed app unchanged. To update, open Terminal in the folder you cloned, on the `main` branch, and run
+
+```sh
+git pull --ff-only && ./install.sh
+```
+
+The installer builds and tests the update, then restarts Witty with your saved layout, settings and custom widgets. If you no longer have the folder, [clone and install again](../README.md#install) or [ask your coding agent to update Witty](../agent-install.md#update-witty).
+
+### Migrating from a previous name
+
 If you installed Witty under a previous name, use `./install.sh --upgrade-from` followed by the full path to your previous widget app in `~/Applications` for the first install. You can drag the app from Finder into Terminal to insert its path. Witty copies the layout and widgets, updates the JavaScript API in the copies, and archives the previous app and login job under `.build/legacy.*` after a successful launch. The original preferences and widget files stay intact. The original **LockWidgets** release still migrates automatically with `./install.sh`.
 
 ## First layout
@@ -12,7 +22,7 @@ If you installed Witty under a previous name, use `./install.sh --upgrade-from` 
 2. Click **Back** to return to your pins. A switch hides a widget and reserves its place. Click the name to inspect it. You can keep up to ten pins, including hidden ones.
 3. Choose **Edit Layout**. Drag a widget to move it and use its lower-right handle to resize. Choose **Wide** or **Stacked** in the inspector. Changes save automatically.
 4. Click **Layout settings** or an empty part of the canvas. Click anywhere on **Manage Widgets** to edit, hide, show or remove pins. Choose **Add Widgets** at the top of the list to browse the catalogue. With no pins, **Add Widgets** appears directly in the sidebar. The back arrow in the toolbar undoes the last layout edit.
-5. Use **Try clicks** to interact with the canvas. For a full-size desktop preview, use **… → Try Widgets for 10 Seconds** in the menu bar. Click the menu bar icon to finish early. On unlock or when the preview ends, the panels stop receiving clicks immediately and fade out together over 460 ms. Core Animation runs the fade even if the app is busy during wake-up. Turning off animations or enabling Reduce Motion skips the fade.
+5. Use **Try clicks** to interact with the canvas. For a full-size desktop preview, use **… → Try Widgets for 10 Seconds** in the menu bar. Click the menu bar icon to finish early. The preview uses your **Fade on unlock** setting.
 
 <br clear="right">
 
@@ -24,12 +34,14 @@ To recreate this layout, choose **Bare** with the **Wallpaper** accent. Stack th
 
 ## Style and interaction
 
-![Examples of Glass, Bare, Minimal, Ink, Paper, Aurora, Terminal and Frost](images/themes.png)
+![Examples of Liquid Glass, Bare, Minimal, Ink, Paper, Aurora, Terminal and Frost](images/themes.png)
 
+- **Liquid Glass** uses [Apple’s system material](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views) on macOS 26 or later when built with the macOS 26 SDK or newer and Swift 6.2 or later. Earlier systems and toolchains use **Glass** with a translucent system material. Web widgets draw their own backgrounds.
 - **Theme** sets the default for native widgets. Override it with **Style** on individual native widgets. Bare and Minimal have transparent backgrounds.
 - **Accent** can follow widget colors, the wallpaper or your Mac accent, or use one shared swatch. Terminal and Minimal have fixed colors.
 - **Current wallpaper** loads your primary display’s wallpaper automatically. Turning it off hides the image in the editor. Witty never changes your system wallpaper. Choosing the wallpaper accent still reads the image to extract its color.
 - **Animations** controls catalogue transitions, widget entrances, glints, gauges, clock hands and click transitions. Witty respects Reduce Motion.
+- **Fade on unlock** in **Edit Layout → Layout settings** fades all widgets out together in 240 ms. Turn it off to remove them as soon as Witty receives the unlock signal, while keeping other animations. Turning off **Animations** or enabling Reduce Motion also skips the fade.
 - **Lock screen clicks** enables web controls and native alternate views. Native details stay open for eight seconds. Click again to return immediately. The year widget shows days until January, contributions show the last seven days, and the focus timer toggles a real 25-minute session shared with the editor. Disable clicks to let mouse input pass through widgets.
 
 ## Widgets and data
@@ -58,7 +70,7 @@ The per-user login agent restarts Witty after an unexpected exit. The installed 
 
 Three rapid failures within two minutes pause widget loading. Use **Resume Widgets** in the menu bar to try again. A web widget that loses its renderer gets two automatic retries per minute. If the widget stops, reopen the preview after checking its code.
 
-Update with `git pull --ff-only` and `./install.sh`. **… → Quit Witty** stops it until you reopen it or sign in again. Run `./uninstall.sh` to unload the login agent and move the installed app to the Trash. Preferences are preserved.
+**… → Quit Witty** stops it until you reopen it or sign in again. Run `./uninstall.sh` to unload the login agent and move the installed app to the Trash. Preferences are preserved.
 
 ## Create widgets with an agent
 

@@ -4,6 +4,8 @@ Use a coding agent that can run commands on your Mac and access [butter-computer
 
 **For the agent** — If the user asked to install Witty, explain the points below in plain language before running the installer. Then perform the install and verification yourself. Leave macOS approvals to the user and keep the Mac unlocked.
 
+Already installed? [Update Witty](#update-witty).
+
 ## What to tell the user
 
 > I’ll build Witty from source on your Mac and install it in your Applications folder. It runs under your account, starts at login and uses a small helper to detect freezes so macOS can restart it. You can quit or remove it. The build is signed locally without an Apple Developer ID or notarization.
@@ -46,7 +48,7 @@ cd witty
 
 ## 2. Install
 
-For a first upgrade from a previous app name, use [the migration option](docs/guide.md#upgrading) in place of the plain install command below. Use only the previous widget app from this project.
+For a first upgrade from a previous app name, use [the migration option](docs/guide.md#migrating-from-a-previous-name) in place of the plain install command below. Use only the previous widget app from this project.
 
 From the repository root, check the revision and review [install.sh](install.sh), [build.sh](build.sh) and [the login job setup](Scripts/session.zsh). Run as the signed-in user.
 
@@ -89,3 +91,19 @@ Tell the user the installed version, where you kept the checkout and how to get 
 3. **… → Quit Witty** stops it until reopened or the next login. To remove the app and login job, run `./uninstall.sh` from the checkout. Preferences and files in `~/Library/Application Support/Witty/Widgets/` remain.
 
 Leave the user's pins, account connections and custom widgets alone unless requested. The in-app **Agent** button is for [creating widgets](docs/custom-widgets.md) after installation.
+
+## Update Witty
+
+Paste this into a coding agent on the Mac where Witty is installed.
+
+```text
+Update Witty from https://github.com/butter-computer/witty using the Update Witty section of agent-install.md. Keep my layout, widget files and local edits. Verify the running app and watchdog without locking my Mac.
+```
+
+For the agent, reuse the original checkout. Confirm that `git remote get-url origin` points to `butter-computer/witty`, the branch is `main` and `git status --short` is empty. If the checkout is missing, modified, on another branch or diverged, use a fresh clone in a separate folder. Leave the original checkout alone.
+
+```sh
+git pull --ff-only
+```
+
+Check that `git rev-parse HEAD` matches `git rev-parse origin/main`. Review the updated install scripts and follow **2. Install** with the normal `./install.sh` command. Skip the migration option for routine updates. Complete **3. Verify and hand off** and report the installed version and commit. Installed custom widgets remain separate from bundled examples.
