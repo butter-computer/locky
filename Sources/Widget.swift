@@ -57,54 +57,9 @@ struct WidgetFace: View {
             .foregroundStyle(ink)
             .shadow(color: (theme == .clear || theme == .minimal) ? .black.opacity(0.8) : .clear, radius: 3, y: 1)
             .modifier(Highlight(active: shimmer, height: h))
-            .background { surface }
+            .modifier(WidgetSurface(theme: theme, stacked: tile.stacked, accent: accent))
             .scaleEffect(scale)
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-        }
-    }
-
-    @ViewBuilder private var surface: some View {
-        let shape = RoundedRectangle(
-            cornerRadius: tile.stacked ? 31 : theme == .glass ? 41 : theme == .terminal ? 10 : 23,
-            style: .continuous)
-        switch theme {
-        case .clear, .minimal: EmptyView()
-        case .glass:
-            shape.fill(.black.opacity(0.48))
-                .overlay(
-                    shape.fill(
-                        .linearGradient(
-                            colors: [.white.opacity(0.22), .white.opacity(0.035), accent.opacity(0.09)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing))
-                )
-                .overlay(
-                    shape.strokeBorder(
-                        .linearGradient(
-                            colors: [.white.opacity(0.56), .white.opacity(0.09), .white.opacity(0.28)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
-        case .ink:
-            shape.fill(Color(hex: 0x111319)).overlay(shape.strokeBorder(.white.opacity(0.11)))
-        case .paper:
-            shape.fill(Color(hex: 0xf8f5ed)).overlay(shape.strokeBorder(.black.opacity(0.09)))
-        case .glow:
-            shape.fill(Color(hex: 0x10111b))
-                .overlay(
-                    shape.fill(
-                        .radialGradient(
-                            colors: [accent.opacity(0.51), accent.opacity(0.10), .clear], center: .topLeading,
-                            startRadius: 0, endRadius: 165))
-                )
-                .overlay(shape.strokeBorder(accent.opacity(0.52)))
-                .shadow(color: accent.opacity(0.22), radius: 8)
-        case .terminal:
-            shape.fill(Color(hex: 0x08140e)).overlay(shape.strokeBorder(accent.opacity(0.46)))
-        case .frost:
-            shape.fill(
-                .linearGradient(
-                    colors: [Color(hex: 0x22232d).opacity(0.81), Color(hex: 0x131316).opacity(0.64)],
-                    startPoint: .top, endPoint: .bottom)
-            )
-            .overlay(shape.fill(accent.opacity(0.15))).overlay(shape.strokeBorder(.white.opacity(0.32)))
         }
     }
 
@@ -227,6 +182,61 @@ struct WidgetFace: View {
                 Image(systemName: symbol).font(.system(size: tile.stacked ? 29 : 21, weight: .medium))
                     .foregroundStyle(accent)
             }
+        }
+    }
+}
+
+private struct WidgetSurface: ViewModifier {
+    let theme: Theme
+    let stacked: Bool
+    let accent: Color
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if theme == .glass {
+            let shape = RoundedRectangle(cornerRadius: stacked ? 31 : 41, style: .continuous)
+            #if compiler(>=6.2)
+                if #available(macOS 26.0, *) {
+                    content.glassEffect(.regular, in: shape)
+                } else {
+                    content.background(.ultraThinMaterial, in: shape)
+                }
+            #else
+                content.background(.ultraThinMaterial, in: shape)
+            #endif
+        } else {
+            content.background { surface }
+        }
+    }
+
+    @ViewBuilder private var surface: some View {
+        let shape = RoundedRectangle(
+            cornerRadius: stacked ? 31 : theme == .terminal ? 10 : 23,
+            style: .continuous)
+        switch theme {
+        case .clear, .minimal, .glass: EmptyView()
+        case .ink:
+            shape.fill(Color(hex: 0x111319)).overlay(shape.strokeBorder(.white.opacity(0.11)))
+        case .paper:
+            shape.fill(Color(hex: 0xf8f5ed)).overlay(shape.strokeBorder(.black.opacity(0.09)))
+        case .glow:
+            shape.fill(Color(hex: 0x10111b))
+                .overlay(
+                    shape.fill(
+                        .radialGradient(
+                            colors: [accent.opacity(0.51), accent.opacity(0.10), .clear], center: .topLeading,
+                            startRadius: 0, endRadius: 165))
+                )
+                .overlay(shape.strokeBorder(accent.opacity(0.52)))
+                .shadow(color: accent.opacity(0.22), radius: 8)
+        case .terminal:
+            shape.fill(Color(hex: 0x08140e)).overlay(shape.strokeBorder(accent.opacity(0.46)))
+        case .frost:
+            shape.fill(
+                .linearGradient(
+                    colors: [Color(hex: 0x22232d).opacity(0.81), Color(hex: 0x131316).opacity(0.64)],
+                    startPoint: .top, endPoint: .bottom)
+            )
+            .overlay(shape.fill(accent.opacity(0.15))).overlay(shape.strokeBorder(.white.opacity(0.32)))
         }
     }
 }

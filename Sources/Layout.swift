@@ -10,6 +10,14 @@ enum Theme: String, Codable, CaseIterable, Identifiable {
     case terminal = "Terminal"
     case frost = "Frost"
     var id: Self { self }
+
+    // Keep the stored theme identifier stable across system upgrades.
+    var title: String {
+        #if compiler(>=6.2)
+            if #available(macOS 26.0, *), self == .glass { return "Liquid Glass" }
+        #endif
+        return rawValue
+    }
 }
 
 enum Tint: String, Codable, CaseIterable, Identifiable {
@@ -173,6 +181,7 @@ final class WidgetSettings: ObservableObject {
     private let defaults: UserDefaults
     @Published private(set) var design: Design
     @Published var motion: Bool { didSet { defaults.set(motion, forKey: "animateWidgets") } }
+    @Published var fadeOnUnlock: Bool { didSet { defaults.set(fadeOnUnlock, forKey: "fadeOnUnlock") } }
     @Published var clicks: Bool {
         didSet {
             defaults.set(clicks, forKey: "interactiveWidgets")
@@ -196,7 +205,7 @@ final class WidgetSettings: ObservableObject {
         guard !defaults.bool(forKey: "migratedFromLockWidgets") else { return }
         let keys = [
             "design.v1", "enabledWidgets", "animateWidgets", "interactiveWidgets",
-            "showWallpaper", "previewBookmark",
+            "showWallpaper", "previewBookmark", "fadeOnUnlock",
         ]
         for key in keys where defaults.object(forKey: key) == nil {
             if let value = previous[key] { defaults.set(value, forKey: key) }
@@ -207,6 +216,7 @@ final class WidgetSettings: ObservableObject {
     init(defaults: UserDefaults) {
         self.defaults = defaults
         motion = defaults.object(forKey: "animateWidgets") as? Bool ?? true
+        fadeOnUnlock = defaults.object(forKey: "fadeOnUnlock") as? Bool ?? true
         clicks = defaults.object(forKey: "interactiveWidgets") as? Bool ?? true
         showWallpaper = defaults.object(forKey: "showWallpaper") as? Bool ?? false
         if let saved = Design.restore(defaults) {

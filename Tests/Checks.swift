@@ -27,6 +27,16 @@ func checkLayout() {
         !prefs.bool(forKey: "showWallpaper") && prefs.object(forKey: "unrelated") == nil
             && prefs.data(forKey: "design.v1") == nil, "selective one-time migration")
     let s = WidgetSettings(defaults: prefs)
+    check(s.fadeOnUnlock && s.motion, "fade enabled by default")
+    s.fadeOnUnlock = false
+    let noFade = WidgetSettings(defaults: prefs)
+    check(!noFade.fadeOnUnlock && noFade.motion, "instant unlock independent of motion")
+    check(Theme(rawValue: "Glass") == .glass, "preserve existing Glass layouts")
+    #if compiler(>=6.2)
+        if #available(macOS 26.0, *) {
+            check(Theme.glass.title == "Liquid Glass", "native glass theme available")
+        }
+    #endif
     check(s.design.shown.map(\.kind) == [.battery, .year], "migration")
     for k in WidgetKind.allCases where s.design.tile(k) == nil { s.pin(k) }
     check(s.design.tiles.count == 10, "pin cap")
@@ -112,7 +122,7 @@ struct StyleSheet: View {
                                 reading: Reading.read(k, at: Date(), design: design, data: values), date: Date(),
                                 wallpaper: .cyan
                             ).frame(width: 192, height: 82)
-                            Text(theme.rawValue).foregroundStyle(.white.opacity(0.78)).font(
+                            Text(theme.title).foregroundStyle(.white.opacity(0.78)).font(
                                 .system(size: 13, weight: .medium))
                         }
                     }

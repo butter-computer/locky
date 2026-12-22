@@ -150,6 +150,7 @@ struct LiveFace: View {
         let d = settings.design
         let detail = touch.flipped && settings.clicks
         let current = d.tile(tile.kind) ?? tile
+        let glints = animate && (current.theme ?? d.theme) != .glass
         let index = d.shown.firstIndex(where: { $0.kind == tile.kind }) ?? 0
         let clock = animate && [WidgetKind.clock, .local, .ny, .sf, .tokyo].contains(tile.kind)
         let timer = tile.kind == .focus && (d.focusEnd ?? .distantPast) > Date()
@@ -162,7 +163,7 @@ struct LiveFace: View {
             let shown = detail ? front.detail(for: tile.kind, at: tick.date, design: d) : front
             WidgetFace(
                 tile: current, design: d, reading: shown, date: tick.date, wallpaper: feed.wallpaper.color,
-                detail: detail, shimmer: shimmer && animate, moving: animate
+                detail: detail, shimmer: shimmer && glints, moving: animate
             )
             .id(detail)
             .transition(
@@ -180,8 +181,8 @@ struct LiveFace: View {
         .animation(animate ? .spring(duration: 0.21, bounce: 0.23) : nil, value: touch.pressed)
         .animation(animate ? .easeOut(duration: 0.16) : nil, value: touch.hovered)
         .onAppear { entered = true }
-        .task(id: animate) {
-            guard animate else {
+        .task(id: glints) {
+            guard glints else {
                 shimmer = false
                 return
             }
@@ -256,6 +257,10 @@ final class TilePanel: NSPanel {
 
     func dismiss() {
         orderOut(nil)
+        releaseContent()
+    }
+
+    func releaseContent() {
         touch.clear()
         contentView = nil
     }

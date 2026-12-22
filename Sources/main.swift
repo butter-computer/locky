@@ -143,7 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             self, selector: #selector(displaySlept),
             name: NSWorkspace.screensDidSleepNotification, object: nil)
         workspace.addObserver(
-            self, selector: #selector(checkWallpaper), name: NSWorkspace.activeSpaceDidChangeNotification,
+            self, selector: #selector(activeSpaceChanged), name: NSWorkspace.activeSpaceDidChangeNotification,
             object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(checkWallpaper), name: NSApplication.didBecomeActiveNotification, object: nil
@@ -155,7 +155,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             workspace.addObserver(self, selector: #selector(syncSession), name: name, object: nil)
         }
         NotificationCenter.default.addObserver(
-            self, selector: #selector(refresh),
+            self, selector: #selector(screenParametersChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
         powerSource = IOPSNotificationCreateRunLoopSource(
@@ -334,6 +334,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
     }
 
+    // A display or Space transition can reach us before the unlock notification.
+    // Avoid redrawing locked panels on the desktop while waiting for the fallback timer.
+    @discardableResult private func detectUnlock() -> Bool {
+        guard locked, let state = sessionState else { return false }
+        if state { sawLock = true }
+        guard sawLock, !state else { return false }
+        didUnlock()
+        return true
+    }
+
+    @objc private func activeSpaceChanged() {
+        if !detectUnlock() { checkWallpaper() }
+    }
+
+    @objc private func screenParametersChanged() {
+        if !detectUnlock() { refresh() }
+    }
+
     private func stopUnlockWatch() {
         unlockWatch?.invalidate()
         unlockWatch = nil
@@ -349,12 +367,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 timer.invalidate()
                 return
             }
-            guard let state = self.sessionState else { return }
-            if state {
-                self.sawLock = true
-            } else if self.sawLock {
-                self.didUnlock()
-            }
+            self.detectUnlock()
         }
         watch.tolerance = 0.02
         unlockWatch = watch
@@ -396,8 +409,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     @objc func syncSession() {
+        let current = sessionState
+        // Retire panels before waking their animation loops and WebKit renderers.
+        if locked && current == false { didUnlock() }
         if !settings.displayAwake { settings.displayAwake = true }
-        guard let state = sessionState else {
+        guard let state = current else {
             feed.refresh(settings.design, local: needsLocalReadings)
             if locked { watchUnlock() }
             return
@@ -405,8 +421,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         if state {
             if locked && settings.unavailable { prepareAttachment() }
             didLock()
-        } else if locked {
-            didUnlock()
         } else {
             feed.refresh(settings.design, local: needsLocalReadings)
             refresh()
@@ -433,7 +447,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func fadePanels() {
         let outgoing = Array(panels.values)
         panels.removeAll()
-        panelExit.begin(outgoing, animated: settings.motion)
+        panelExit.begin(outgoing, animated: settings.fadeOnUnlock && settings.motion)
     }
 
     func endPreview() {

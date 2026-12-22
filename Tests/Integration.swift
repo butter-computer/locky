@@ -29,6 +29,11 @@ extension AppDelegate {
 
     func mouse(_ view: NSView, _ x: CGFloat, _ y: CGFloat, dx: CGFloat = 0, dy: CGFloat = 0) {
         let window = view.window!
+        // A transient loss of focus can consume the first click on an editor control.
+        if window === editor && !window.isKeyWindow {
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+        }
         let start = NSPoint(x: x, y: view.isFlipped ? y : view.bounds.height - y)
         let moves = dx == 0 && dy == 0 ? 0 : 6
         for i in 0...(moves + 1) {
@@ -162,23 +167,29 @@ extension AppDelegate {
         try await Task.sleep(for: .milliseconds(350))
         check(settings.design.tiles[0].stacked, "stacked")
         snapshot(view, "Stacked")
-        mouse(view, 1179, 518)
+        mouse(view, 1179, 513)
         try await Task.sleep(for: .milliseconds(350))
         check(settings.design.tile(.battery) == nil, "inspector remove")
         settings.undo()
         check(settings.design.tile(.battery) != nil, "undo remove")
         try await Task.sleep(for: .milliseconds(300))
         snapshot(view, "Settings")
-        mouse(view, 1148, 504)
+        mouse(view, 1187, 176)
+        try await Task.sleep(for: .milliseconds(200))
+        check(!settings.fadeOnUnlock && settings.motion && settings.clicks, "independent fade switch")
+        mouse(view, 1187, 176)
+        try await Task.sleep(for: .milliseconds(200))
+        check(settings.fadeOnUnlock, "re-enable fade")
+        mouse(view, 1148, 521)
         try await Task.sleep(for: .milliseconds(350))
         check(settings.design.theme == .glow, "aurora theme")
-        mouse(view, 1005, 696)
+        mouse(view, 1005, 703)
         try await Task.sleep(for: .milliseconds(350))
         check(settings.design.tint == .wallpaper, "wallpaper tint")
         check(Design.load(UserDefaults(suiteName: testSuite)!) == settings.design, "editor persistence")
         snapshot(view, "Styled")
         mouse(view, 1187, 119)
-        mouse(view, 1187, 152)
+        mouse(view, 1187, 146)
         try await Task.sleep(for: .milliseconds(850))
         check(settings.showWallpaper && !settings.motion, "wallpaper on and animation off")
         guard let screen = NSScreen.screens.first else { throw WidgetError("Display disappeared") }
@@ -189,8 +200,8 @@ extension AppDelegate {
         }
         snapshot(view, "Automatic")
         mouse(view, 1187, 119)
-        mouse(view, 1187, 152)
-        mouse(view, 1204, 254)  // Bottom right padding of Manage Widgets
+        mouse(view, 1187, 146)
+        mouse(view, 1204, 272)  // Bottom right padding of Manage Widgets
         try await Task.sleep(for: .milliseconds(750))
         check(!settings.showWallpaper && settings.motion, "wallpaper off and animation on")
         snapshot(view, "Management")
@@ -211,13 +222,13 @@ extension AppDelegate {
         }
 
         // Wait relative to each click. Rendering a full-size screenshot can outlast a scheduled check.
-        try await click(1155, 313, in: view)
+        try await click(1155, 332, in: view)
         check(settings.design.tile(.battery)?.shown == false, "hide from Manage Widgets")
-        try await click(1012, 313, in: view)
+        try await click(1012, 332, in: view)
         check(settings.selected == .battery, "inspect a hidden pin")
         try await click(1010, 85, in: view)
         check(settings.selected == nil, "back to layout settings")
-        try await click(1188, 313, in: view)
+        try await click(1188, 332, in: view)
         check(settings.design.tile(.battery) == nil, "remove hidden widget")
         settings.undo()
         settings.undo()
@@ -229,9 +240,9 @@ extension AppDelegate {
         try await click(792, 28, in: view)
         check(settings.design == original, "undo Reset Layout")
         // Collapse from the left padding, reopen from the space between title and count.
-        try await click(963, 222, in: view)
-        try await click(1119, 238, in: view)
-        let sheet = try await openCatalog(1175, 278)
+        try await click(963, 241, in: view)
+        try await click(1119, 257, in: view)
+        let sheet = try await openCatalog(1175, 297)
         snapshot(sheet, "EditorCatalog")
         try await click(sheet.bounds.width - 48, 32, in: sheet)
         check(editor?.attachedSheet == nil, "dismiss widget catalog")
@@ -239,7 +250,7 @@ extension AppDelegate {
         settings.edit { $0.tiles = [] }
         try await Task.sleep(for: .milliseconds(250))
         snapshot(view, "EmptyEditor")
-        let empty = try await openCatalog(1111, 238)
+        let empty = try await openCatalog(1111, 257)
         try await click(empty.bounds.width - 46, 118, in: empty)
         check(settings.design.shown.map(\.kind) == [.battery], "pin first widget via sidebar catalog")
         try await click(empty.bounds.width - 48, 32, in: empty)
@@ -323,19 +334,23 @@ extension AppDelegate {
         check(
             !outgoing.isEmpty && outgoing.allSatisfy(\.ignoresMouseEvents), "retiring panels pass clicks through")
         if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            // Let Core Animation commit, then stall the app for longer than the old 220 ms fade.
-            try await Task.sleep(for: .milliseconds(65))
+            // Sample the compositor on either side of a main-thread stall.
+            check(
+                outgoing.allSatisfy {
+                    $0.contentView?.layer?.animation(forKey: "witty.exit")?.duration == PanelExit.duration
+                }, "fade attached to each panel")
+            try await Task.sleep(for: .milliseconds(48))
             let first = outgoing.compactMap { $0.contentView?.layer?.presentation()?.opacity }
-            usleep(230_000)
+            usleep(70_000)
             // The app's presentation-layer cache refreshes on the next run loop pass.
-            try await Task.sleep(for: .milliseconds(40))
+            try await Task.sleep(for: .milliseconds(24))
             let second = outgoing.compactMap { $0.contentView?.layer?.presentation()?.opacity }
             print("Composited opacity", first, second)
             check(
                 first.count == outgoing.count && second.count == first.count
                     && zip(first, second).allSatisfy { a, b in a < 1 && a > b && b > 0 }, "progressive unlock fade"
             )
-            try await Task.sleep(for: .milliseconds(380))
+            try await Task.sleep(for: .milliseconds(300))
         }
         check(outgoing.allSatisfy { !$0.isVisible && $0.contentView == nil }, "release faded panels")
     }
@@ -354,6 +369,25 @@ extension AppDelegate {
         check(
             panels.count == 5 && panels.values.allSatisfy { $0.alphaValue == 1 && $0.isVisible },
             "fresh panels survive")
+        settings.fadeOnUnlock = false
+        let direct = Array(panels.values)
+        let hosts = direct.compactMap(\.contentView)
+        didUnlock()
+        check(settings.motion && panels.isEmpty && !direct.isEmpty, "instant exit with animations still on")
+        check(
+            direct.allSatisfy { !$0.isVisible && $0.ignoresMouseEvents && $0.contentView == nil },
+            "every panel gone before unlock returns")
+        check(hosts.allSatisfy { $0.layer?.animation(forKey: "witty.exit") == nil }, "no delayed fade")
+        didLock()
+        displaySlept()
+        let sleeping = Array(panels.values)
+        syncSession()
+        check(
+            !sleeping.isEmpty && !locked && settings.displayAwake && panels.isEmpty
+                && sleeping.allSatisfy { !$0.isVisible && $0.contentView == nil }, "instant unlock on display wake"
+        )
+        settings.fadeOnUnlock = true
+        didLock()
         settings.motion = false
         let instant = Array(panels.values)
         didUnlock()

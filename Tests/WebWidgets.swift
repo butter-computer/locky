@@ -117,8 +117,10 @@ extension AppDelegate {
         check(
             afterTap.greenComponent > 0.9 && afterTap.redComponent < 0.32,
             "web panel delivered click to lower right")
+        settings.fadeOnUnlock = false
         endPreview()
-        check(panels.isEmpty, "web panel dismissal")
+        check(panels.isEmpty && panel.contentView == nil && !panel.isVisible, "immediate web preview dismissal")
+        settings.fadeOnUnlock = true
         settings.selected = nil
         openEditor()
         guard let editorView = editor?.contentView else { throw WidgetError("Missing editor") }
@@ -128,11 +130,20 @@ extension AppDelegate {
         try await Task.sleep(for: .milliseconds(350))
         check(settings.selected == kind, "select custom widget to edit layout")
         settings.selected = nil
+        try await Task.sleep(for: .milliseconds(250))
         mouse(editorView, 1088, 28)
-        try await Task.sleep(for: .milliseconds(650))
-        guard let live = findBrowser(editorView), live.loaded else {
-            throw WidgetError("Missing interactive canvas")
+        var interactive: WidgetBrowser?
+        for _ in 0..<60 {
+            try await Task.sleep(for: .milliseconds(50))
+            if let page = findBrowser(editorView), page.loaded,
+                (try? await page.evaluateJavaScript("Boolean(window.widgetReady && latest.state.interactive)"))
+                    as? Bool == true
+            {
+                interactive = page
+                break
+            }
         }
+        guard let live = interactive else { throw WidgetError("Missing interactive canvas") }
         mouse(live, live.bounds.width * 0.75, live.bounds.height * 0.75)
         try await Task.sleep(for: .milliseconds(400))
         let editorPixel = try await color(live)

@@ -63,7 +63,7 @@ struct Editor: View {
 
     private var sidebar: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 if let kind = settings.selected, let tile = settings.design.tile(kind) {
                     Button {
                         settings.selected = nil
@@ -175,8 +175,8 @@ struct TileInspector: View {
                     Text("Style")
                     Spacer()
                     Picker("Style", selection: binding(\.theme)) {
-                        Text("Layout theme (\(settings.design.theme.rawValue))").tag(nil as Theme?)
-                        ForEach(Theme.allCases) { Text($0.rawValue).tag(Optional($0)) }
+                        Text("Layout theme (\(settings.design.theme.title))").tag(nil as Theme?)
+                        ForEach(Theme.allCases) { Text($0.title).tag(Optional($0)) }
                     }.labelsHidden()
                 }
             }
@@ -246,9 +246,9 @@ struct Appearance: View {
     @ObservedObject var feed: Feed
     var body: some View {
         let d = settings.design
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("Theme").font(.headline)
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                 ForEach(Theme.allCases) { theme in
                     Button {
                         settings.edit { $0.theme = theme }
@@ -267,10 +267,10 @@ struct Appearance: View {
                                 RoundedRectangle(cornerRadius: 10).strokeBorder(
                                     d.theme == theme ? Color.accentColor : Color.white.opacity(0.10),
                                     lineWidth: d.theme == theme ? 2 : 1))
-                            Text(theme.rawValue).font(.subheadline.weight(.medium))
+                            Text(theme.title).font(.subheadline.weight(.medium))
                                 .foregroundStyle(d.theme == theme ? .primary : .secondary)
                         }.contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityLabel(theme.rawValue).accessibilityAddTraits(
+                    }.buttonStyle(.plain).accessibilityLabel(theme.title).accessibilityAddTraits(
                         d.theme == theme ? .isSelected : [])
                 }
             }
@@ -335,7 +335,7 @@ struct Controls: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: 6) {
             Text("Layout settings").font(.system(size: 15, weight: .semibold)).padding(.bottom, 3)
             row(
                 "Current wallpaper", icon: "photo", state: $settings.showWallpaper,
@@ -350,6 +350,8 @@ struct Controls: View {
                 }.font(.callout)
             }
             row("Animations", icon: "sparkles", state: $settings.motion)
+            row("Fade on unlock", icon: "circle.lefthalf.filled", state: $settings.fadeOnUnlock)
+                .help("Fade widgets out when unlocking or ending a preview. Turn off to hide them immediately.")
             row("Lock screen clicks", icon: "hand.tap", state: $settings.clicks)
                 .help("Anyone at the lock screen can click for details or start and stop the focus timer.")
         }

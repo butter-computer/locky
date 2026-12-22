@@ -6,7 +6,7 @@ import QuartzCore
 final class PanelExit {
     private var retiring: [TilePanel] = []
     private var generation = 0
-    static let duration: TimeInterval = 0.46
+    static let duration: TimeInterval = 0.24
 
     func begin(_ panels: [TilePanel], animated: Bool) {
         guard !panels.isEmpty else { return }
@@ -23,7 +23,7 @@ final class PanelExit {
         fade.fromValue = 1
         fade.toValue = 0
         fade.duration = Self.duration
-        fade.timingFunction = CAMediaTimingFunction(controlPoints: 0.32, 0.04, 0.36, 1)
+        fade.timingFunction = CAMediaTimingFunction(controlPoints: 0.25, 0.1, 0.35, 1)
         // Hold the final transparent frame until the main thread can retire the windows.
         fade.fillMode = .forwards
         fade.isRemovedOnCompletion = false
@@ -43,7 +43,9 @@ final class PanelExit {
 
     func finish() {
         generation += 1
-        for panel in retiring { panel.dismiss() }
+        // Remove every window before tearing down any SwiftUI or WebKit content.
+        for panel in retiring { panel.orderOut(nil) }
+        for panel in retiring { panel.releaseContent() }
         retiring.removeAll()
     }
 }
