@@ -272,7 +272,7 @@ Supply an absolute **target** in ISO 8601 format with seconds and a time zone, w
 
 ## Update, troubleshoot or remove
 
-Use **… → Open Widgets Folder** to see the installed files in ~/Library/Application Support/Witty/Widgets/. The library loads up to 64 non-hidden regular .json files in filename order. Symbolic links are rejected. Direct file edits are picked up when you reopen the menu and about once a minute. The filename must match the ID exactly, including case.
+In Finder, press **⇧⌘G** and enter `~/Library/Application Support/Witty/Widgets/` to see installed files. The library loads up to 64 non-hidden regular .json files in filename order. Symbolic links are rejected. Direct file edits are picked up when you reopen the menu and about once a minute. The filename must match the ID exactly, including case.
 
 To update a widget you own, validate the revised file and explicitly replace the same ID. All placement, theme overrides and visibility settings stay attached to it. A pinned widget can change immediately, including its code and API requests. Review replacements carefully.
 

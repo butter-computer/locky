@@ -84,7 +84,7 @@ Click **Agent** beside **Edit Layout** and paste the copied prompt into a coding
 
 **Web widgets** can draw their own HTML, CSS, SVG and canvas interfaces, animate, respond to clicks and read up to four public HTTPS JSON feeds. Witty polls while the widget is shown, even when unlocked. Review code and endpoints before rendering or installing. Keep credentials and private data out of your widgets.
 
-The [custom widget guide](custom-widgets.md) is also under **… → Custom Widget Guide**. The installed app includes [Breeze](../Examples/breeze), the example above. Copy it into a new folder with `"$HOME/Applications/Witty.app/Contents/MacOS/Witty" widgets init breeze`. Agents can pack the files, render both layouts, simulate clicks and verify live data before installing.
+See the [custom widget guide](custom-widgets.md) for examples and API details. The installed app includes [Breeze](../Examples/breeze), the example above. Copy it into a new folder with `"$HOME/Applications/Witty.app/Contents/MacOS/Witty" widgets init breeze`. Agents can pack the files, render both layouts, simulate clicks and verify live data before installing.
 
 **Native widgets** still support the [reading goal](../Examples/reading-goal.json), [Paris clock](../Examples/paris-clock.json) and [countdown](../Examples/launch-day.json) formats. These use the built-in styles and require no scripts.
 

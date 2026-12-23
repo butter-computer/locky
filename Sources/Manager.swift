@@ -227,23 +227,14 @@ struct Manager: View {
                         .disabled(settings.design.shown.isEmpty).keyboardShortcut("p")
                     Button("Refresh Data") { feed.refresh(settings.design, force: true) }
                     Divider()
-                    Button("Custom Widget Guide") {
-                        if let guide = WidgetCommand.guide { NSWorkspace.shared.open(guide) }
-                    }.disabled(WidgetCommand.guide == nil)
-                    Button("Open Widgets Folder") {
-                        do {
-                            try WidgetLibrary.user.ensureFolder()
-                            NSWorkspace.shared.open(WidgetLibrary.user.folder)
-                        } catch { NSAlert(error: error).runModal() }
-                    }
-                    Divider()
                     Button("Check for Updates…", action: checkUpdates)
                     Button("Quit Witty", action: quit).keyboardShortcut("q")
                 } label: {
                     Image(systemName: "ellipsis.circle").font(.system(size: 17))
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .accessibilityLabel("More options").help("Preview, refresh, widget guide and more")
+                .accessibilityLabel("More options").help(
+                    "Preview widgets, refresh data, check for updates or quit")
             }.frame(height: 24)
             // Keep the header anchored as AppKit resizes the popover beneath it.
             ZStack(alignment: .top) {
